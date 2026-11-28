@@ -1,0 +1,981 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@500;600&display=swap" rel="stylesheet"><style>body{margin:0;background:#f4f4f3;font-family:Geist,system-ui,sans-serif;-webkit-font-smoothing:antialiased}a{color:#ff5b1f}a:hover{color:#ff7a47}*{box-sizing:border-box}button,input{font-family:inherit}input::placeholder{color:#4d4d49}input:focus{outline:none;border-color:#ff5b1f !important}button:disabled{cursor:default}::-webkit-scrollbar{width:0;height:0}@keyframes up{from{transform:translateY(100%)}to{transform:translateY(0)}}@keyframes fade{from{opacity:0}to{opacity:1}}@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}</style></helmet>
+<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px">
+<div style="width:390px;height:844px;border-radius:56px;background:#050505;padding:10px;box-shadow:0 40px 90px rgba(0,0,0,.22),0 0 0 1.5px #2a2a2a;flex:none">
+<div style="position:relative;width:100%;height:100%;border-radius:46px;overflow:hidden;background:#111;color:#f5f5f4">
+  <div style="position:absolute;top:0;left:0;right:0;height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 30px 0 38px;z-index:30;font:600 16px Geist,sans-serif;pointer-events:none;background:linear-gradient(#111 60%,rgba(17,17,17,0))">
+    <span>9:41</span>
+    <div style="width:120px;height:34px;border-radius:20px;background:#000;position:absolute;left:50%;top:10px;transform:translateX(-50%)"></div>
+    <div style="display:flex;gap:6px;align-items:center"><div style="display:flex;gap:2px;align-items:flex-end;height:11px"><span style="width:3px;height:4px;background:#f5f5f4;border-radius:1px"></span><span style="width:3px;height:6px;background:#f5f5f4;border-radius:1px"></span><span style="width:3px;height:8px;background:#f5f5f4;border-radius:1px"></span><span style="width:3px;height:11px;background:#f5f5f4;border-radius:1px"></span></div><div style="width:25px;height:12px;border-radius:4px;border:1.5px solid rgba(245,245,244,.5);padding:1.5px"><div style="width:80%;height:100%;background:#f5f5f4;border-radius:1.5px"></div></div></div>
+  </div>
+
+  <sc-if value="{{ isWelcome }}" hint-placeholder-val="{{ true }}">
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;padding:62px 24px 34px;background:radial-gradient(120% 60% at 70% 85%,rgba(255,91,31,.16),transparent 60%),#111">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div style="width:48px;height:48px;border-radius:24px;background:#1c1c1c;display:flex;align-items:center;justify-content:center;box-shadow:0 0 30px rgba(255,91,31,.35)"><div style="width:18px;height:18px;border-radius:9px;border:3px solid #ff5b1f"></div></div>
+        <div style="font:700 17px Geist,sans-serif;letter-spacing:0.02em">LMS</div>
+        <div style="width:48px"></div>
+      </div>
+      <div style="margin-top:40px;font:400 15px/1.5 Geist,sans-serif;color:#9a9a97;max-width:250px;text-wrap:pretty">Premier League survivor games with your mates. Classic, multi-life or cup.</div>
+      <div style="margin-top:16px;font:700 46px/1.02 Geist,sans-serif;letter-spacing:-0.03em">Be The Last One <span style="color:#ff5b1f">Standing</span></div>
+      <div style="flex:1;margin:24px -24px 22px;background:repeating-linear-gradient(135deg,rgba(255,255,255,.035) 0 10px,transparent 10px 20px);display:flex;align-items:center;justify-content:center;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 75%,transparent);mask-image:linear-gradient(transparent,#000 18%,#000 75%,transparent)"><span style="font:500 11px 'Geist Mono',monospace;color:#6c6c69;text-transform:uppercase;letter-spacing:0.06em">Stadium under floodlights · photo</span></div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <button onClick="{{ goJoin }}" style="height:76px;border-radius:38px;border:1px solid rgba(255,255,255,.06);background:#1e1e1e;display:flex;align-items:center;gap:16px;padding:0 22px 0 10px;cursor:pointer;color:#f5f5f4;text-align:left" style-hover="background:#242424">
+          <span style="width:56px;height:56px;border-radius:28px;background:#f5f5f4;color:#ff5b1f;display:flex;align-items:center;justify-content:center;font:600 24px Geist,sans-serif;box-shadow:-4px 0 0 #ff5b1f">→</span>
+          <span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:600 19px Geist,sans-serif">Join a League</span><span style="font:400 14px Geist,sans-serif;color:#9a9a97">Sign in with an access code</span></span>
+          <span style="font:400 22px Geist,sans-serif;color:#9a9a97">›</span>
+        </button>
+        <button onClick="{{ goCreate }}" style="height:52px;border:0;background:transparent;color:#f5f5f4;font:500 15px Geist,sans-serif;cursor:pointer" style-hover="color:#ff5b1f">Create a league and be the admin</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ inApp }}" hint-placeholder-val="{{ false }}">
+    <div data-scroll="main" style="position:absolute;inset:0;overflow-y:auto;padding:62px 0 {{ bottomPad }}">
+
+      <sc-if value="{{ isHome }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:6px 22px 0;display:flex;flex-direction:column;gap:24px;animation:rise .3s">
+          <div style="display:flex;align-items:center;gap:12px">
+            <div style="width:50px;height:50px;border-radius:25px;background:#262626;display:flex;align-items:center;justify-content:center;font:600 15px Geist,sans-serif;color:#d6d6d3">{{ myInitials }}</div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font:400 14px Geist,sans-serif;color:#c9c9c6">Welcome back,</span><span style="font:600 19px Geist,sans-serif;color:#ff5b1f">{{ myFirst }}</span></div>
+            <div style="width:48px;height:48px;border-radius:24px;background:#1c1c1c;display:flex;align-items:center;justify-content:center;position:relative"><div style="width:16px;height:16px;border:2px solid #f5f5f4;border-radius:8px 8px 3px 3px"></div><span style="position:absolute;top:12px;right:13px;width:7px;height:7px;border-radius:4px;background:#ff5b1f"></span></div>
+          </div>
+          <div style="font:700 36px/1.08 Geist,sans-serif;letter-spacing:-0.025em">{{ heroA }}<br><span style="color:#ff5b1f">{{ heroB }}</span></div>
+          <div style="height:68px;border-radius:22px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);display:flex;align-items:center;gap:12px;padding:0 22px 0 18px">
+            <div style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font:400 12px Geist,sans-serif;color:#8d8d8a">Gameweek 14 picks close in</span><span style="font:500 16px 'Geist Mono',monospace">{{ countdown }}</span></div>
+            <span style="width:10px;height:10px;border-radius:5px;background:#ff5b1f;box-shadow:0 0 12px #ff5b1f"></span>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font:600 19px Geist,sans-serif">My Leagues</span><span style="font:400 14px Geist,sans-serif;color:#8d8d8a">{{ leagueCount }}</span></div>
+            <sc-if value="{{ noLeagues }}" hint-placeholder-val="{{ false }}">
+              <div style="border-radius:22px;border:1.5px dashed #2e2e2e;padding:26px 20px;text-align:center;font:400 14px/1.5 Geist,sans-serif;color:#8d8d8a">Join a league with an access code from its admin, or create your own.</div>
+            </sc-if>
+            <sc-for list="{{ leagueCards }}" as="g" hint-placeholder-count="2">
+              <button onClick="{{ g.open }}" style="border-radius:22px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);padding:16px 18px;display:flex;align-items:center;gap:14px;cursor:pointer;color:#f5f5f4;text-align:left;animation:rise .3s" style-hover="background:#1f1f1f">
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:7px">
+                  <div style="display:flex;align-items:center;gap:6px"><span style="height:22px;padding:0 9px;border-radius:11px;background:#262626;color:#c9c9c6;font:500 11.5px Geist,sans-serif;display:flex;align-items:center">{{ g.format }}</span><sc-if value="{{ g.admin }}" hint-placeholder-val="{{ false }}"><span style="height:22px;padding:0 9px;border-radius:11px;background:rgba(255,91,31,.14);color:#ff7a47;font:500 11.5px Geist,sans-serif;display:flex;align-items:center">Admin</span></sc-if></div>
+                  <span style="font:600 17px Geist,sans-serif">{{ g.name }}</span>
+                  <div style="display:flex;align-items:center;gap:8px"><span style="font:14px/1 system-ui;letter-spacing:1px">{{ g.icons }}</span><span style="font:500 13px Geist,sans-serif;color:{{ g.statusColor }}">{{ g.status }}</span></div>
+                </div>
+                <div style="display:flex;flex-direction:column;align-items:flex-end;gap:3px"><span style="font:600 20px Geist,sans-serif;letter-spacing:-0.02em">{{ g.pot }}</span><span style="font:400 12px Geist,sans-serif;color:#8d8d8a">{{ g.players }}</span></div>
+              </button>
+            </sc-for>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <button onClick="{{ goJoin }}" style="height:56px;border-radius:18px;border:1px solid rgba(255,255,255,.1);background:transparent;color:#f5f5f4;font:600 15px Geist,sans-serif;cursor:pointer" style-hover="background:#1a1a1a">Join with code</button>
+            <button onClick="{{ goCreate }}" style="height:56px;border-radius:18px;border:0;background:#ff5b1f;color:#fff;font:600 15px Geist,sans-serif;cursor:pointer" style-hover="background:#ff6d36">Create league</button>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isJoin }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:6px 22px 0;display:flex;flex-direction:column;gap:22px;animation:rise .3s">
+          <button onClick="{{ back }}" style="width:48px;height:48px;border-radius:24px;border:0;background:#1c1c1c;color:#f5f5f4;font:400 26px Geist,sans-serif;cursor:pointer;padding-bottom:4px">‹</button>
+          <div style="display:flex;flex-direction:column;gap:8px"><span style="font:500 15px Geist,sans-serif;color:#ff5b1f">Join a league</span><span style="font:700 36px/1.08 Geist,sans-serif;letter-spacing:-0.025em">Enter Your<br>Access Code</span><span style="font:400 14px/1.5 Geist,sans-serif;color:#9a9a97;margin-top:4px;text-wrap:pretty">Your league admin sends you a 6-character code. You can join as many leagues as you like.</span></div>
+          <sc-if value="{{ needName }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:8px"><span style="font:500 13px Geist,sans-serif;color:#8d8d8a">Your name</span><input value="{{ nameVal }}" onChange="{{ onName }}" placeholder="e.g. Jamie Moss" style="height:58px;border-radius:18px;border:1.5px solid #262626;background:#1a1a1a;color:#f5f5f4;padding:0 18px;font:500 16px Geist,sans-serif"></div>
+          </sc-if>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <span style="font:500 13px Geist,sans-serif;color:#8d8d8a">Access code</span>
+            <input value="{{ codeVal }}" onChange="{{ onCode }}" placeholder="······" style="height:72px;border-radius:20px;border:1.5px solid {{ codeBorder }};background:#1a1a1a;color:#f5f5f4;padding:0 18px;font:600 30px 'Geist Mono',monospace;letter-spacing:0.3em;text-align:center">
+            <span style="font:400 13px Geist,sans-serif;color:{{ codeMsgColor }};min-height:18px">{{ codeMsg }}</span>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span style="font:400 12px Geist,sans-serif;color:#6f6f6c">Demo codes</span><sc-for list="{{ demoCodes }}" as="d" hint-placeholder-count="3"><button onClick="{{ d.onClick }}" style="height:28px;padding:0 10px;border-radius:14px;border:1px solid #2a2a2a;background:transparent;color:#c9c9c6;font:500 12px 'Geist Mono',monospace;cursor:pointer" style-hover="border-color:#ff5b1f">{{ d.code }}</button></sc-for></div>
+          </div>
+          <sc-if value="{{ found }}" hint-placeholder-val="{{ false }}">
+            <div style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,91,31,.3);padding:18px;display:flex;flex-direction:column;gap:12px;animation:rise .25s">
+              <div style="display:flex;align-items:center;gap:8px"><span style="height:22px;padding:0 9px;border-radius:11px;background:#262626;color:#c9c9c6;font:500 11.5px Geist,sans-serif;display:flex;align-items:center">{{ foundL.format }}</span><span style="font:400 12.5px Geist,sans-serif;color:#8d8d8a">Admin: {{ foundL.adminName }}</span></div>
+              <span style="font:600 22px Geist,sans-serif;letter-spacing:-0.01em">{{ foundL.name }}</span>
+              <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px"><sc-for list="{{ foundFacts }}" as="x" hint-placeholder-count="3"><div style="border-radius:14px;background:#222;padding:10px 12px;display:flex;flex-direction:column;gap:2px"><span style="font:400 11.5px Geist,sans-serif;color:#8d8d8a">{{ x.k }}</span><span style="font:600 15px Geist,sans-serif">{{ x.v }}</span></div></sc-for></div>
+            </div>
+          </sc-if>
+          <button onClick="{{ joinAction }}" disabled="{{ joinDisabled }}" style="height:60px;border-radius:20px;border:0;background:{{ joinBg }};color:{{ joinFg }};font:600 17px Geist,sans-serif;cursor:pointer;transition:all .15s">Join League</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isCreate }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:6px 22px 0;display:flex;flex-direction:column;gap:22px;animation:rise .3s">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <button onClick="{{ createBack }}" style="width:48px;height:48px;border-radius:24px;border:0;background:#1c1c1c;color:#f5f5f4;font:400 26px Geist,sans-serif;cursor:pointer;padding-bottom:4px">‹</button>
+            <div style="display:flex;gap:5px"><sc-for list="{{ stepDots }}" as="d" hint-placeholder-count="3"><span style="width:{{ d.w }};height:6px;border-radius:3px;background:{{ d.bg }};transition:all .2s"></span></sc-for></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px"><span style="font:500 15px Geist,sans-serif;color:#ff5b1f">{{ createEyebrow }}</span><span style="font:700 36px/1.08 Geist,sans-serif;letter-spacing:-0.025em">{{ createT1 }}<br>{{ createT2 }}</span></div>
+
+          <sc-if value="{{ step1 }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:20px">
+              <sc-if value="{{ needName }}" hint-placeholder-val="{{ false }}">
+                <div style="display:flex;flex-direction:column;gap:8px"><span style="font:500 13px Geist,sans-serif;color:#8d8d8a">Your name</span><input value="{{ nameVal }}" onChange="{{ onName }}" placeholder="e.g. Jamie Moss" style="height:58px;border-radius:18px;border:1.5px solid #262626;background:#1a1a1a;color:#f5f5f4;padding:0 18px;font:500 16px Geist,sans-serif"></div>
+              </sc-if>
+              <div style="display:flex;flex-direction:column;gap:8px"><span style="font:500 13px Geist,sans-serif;color:#8d8d8a">League name</span><input value="{{ cName }}" onChange="{{ onCName }}" placeholder="e.g. Sunday League Lads" style="height:58px;border-radius:18px;border:1.5px solid #262626;background:#1a1a1a;color:#f5f5f4;padding:0 18px;font:500 16px Geist,sans-serif"></div>
+              <div style="display:flex;flex-direction:column;gap:8px"><span style="font:500 13px Geist,sans-serif;color:#8d8d8a">Game type</span>
+                <sc-for list="{{ formatOpts }}" as="o" hint-placeholder-count="3">
+                  <button onClick="{{ o.onClick }}" style="border-radius:20px;border:1.5px solid {{ o.border }};background:{{ o.bg }};color:#f5f5f4;padding:16px 18px;display:flex;align-items:center;gap:14px;cursor:pointer;text-align:left;transition:all .15s">
+                    <span style="width:22px;height:22px;border-radius:11px;border:2px solid {{ o.ring }};display:flex;align-items:center;justify-content:center;flex:none"><span style="width:10px;height:10px;border-radius:5px;background:{{ o.dot }}"></span></span>
+                    <span style="display:flex;flex-direction:column;gap:3px"><span style="font:600 16px Geist,sans-serif">{{ o.label }}</span><span style="font:400 13px/1.4 Geist,sans-serif;color:#9a9a97">{{ o.desc }}</span></span>
+                  </button>
+                </sc-for>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ step2 }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:20px">
+              <sc-for list="{{ ruleGroups }}" as="r" hint-placeholder-count="3">
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <span style="font:500 13px Geist,sans-serif;color:#8d8d8a">{{ r.label }}</span>
+                  <div style="height:50px;border-radius:25px;background:#1a1a1a;padding:4px;display:flex;gap:4px"><sc-for list="{{ r.opts }}" as="o" hint-placeholder-count="3"><button onClick="{{ o.onClick }}" style="flex:1;border:0;border-radius:21px;background:{{ o.bg }};color:{{ o.fg }};font:600 14px Geist,sans-serif;cursor:pointer;transition:all .15s;white-space:nowrap">{{ o.label }}</button></sc-for></div>
+                  <span style="font:400 12.5px/1.45 Geist,sans-serif;color:#77776f">{{ r.note }}</span>
+                </div>
+              </sc-for>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ step3 }}" hint-placeholder-val="{{ false }}">
+            <div style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,91,31,.3);padding:20px 18px;display:flex;flex-direction:column;gap:16px;animation:rise .3s">
+              <span style="font:400 14px/1.5 Geist,sans-serif;color:#9a9a97;text-wrap:pretty">Send this code to your players. They enter it when they sign in to join {{ cNameShown }}.</span>
+              <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px"><sc-for list="{{ newCodeChars }}" as="c" hint-placeholder-count="6"><span style="height:54px;border-radius:12px;background:#242424;display:flex;align-items:center;justify-content:center;font:600 24px 'Geist Mono',monospace">{{ c }}</span></sc-for></div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                <button onClick="{{ copyNew }}" style="height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:transparent;color:#f5f5f4;font:600 14px Geist,sans-serif;cursor:pointer" style-hover="background:#222">Copy code</button>
+                <button onClick="{{ shareNew }}" style="height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:transparent;color:#f5f5f4;font:600 14px Geist,sans-serif;cursor:pointer" style-hover="background:#222">Share invite</button>
+              </div>
+            </div>
+          </sc-if>
+
+          <button onClick="{{ createNext }}" disabled="{{ createDisabled }}" style="height:60px;border-radius:20px;border:0;background:{{ createBg }};color:{{ createFg }};font:600 17px Geist,sans-serif;cursor:pointer;transition:all .15s">{{ createLabel }}</button>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isPick }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:6px 0 0;display:flex;flex-direction:column;gap:22px;animation:rise .3s">
+          <div style="display:flex;gap:8px;overflow-x:auto;padding:0 22px"><sc-for list="{{ switcher }}" as="s" hint-placeholder-count="2"><button onClick="{{ s.onClick }}" style="height:40px;padding:0 16px;border-radius:20px;border:1px solid {{ s.border }};background:{{ s.bg }};color:{{ s.fg }};font:500 13.5px Geist,sans-serif;cursor:pointer;white-space:nowrap;flex:none">{{ s.label }}</button></sc-for></div>
+          <div style="padding:0 22px;display:flex;flex-direction:column;gap:22px">
+            <div style="display:flex;flex-direction:column;gap:8px"><span style="font:500 15px Geist,sans-serif;color:#ff5b1f">{{ L.name }} · GW14</span><span style="font:700 36px/1.08 Geist,sans-serif;letter-spacing:-0.025em">Choose Who<br>Wins For You</span></div>
+            <sc-if value="{{ notStarted }}" hint-placeholder-val="{{ false }}">
+              <div style="border-radius:22px;border:1.5px dashed #2e2e2e;padding:28px 20px;text-align:center;font:400 14px/1.5 Geist,sans-serif;color:#8d8d8a;text-wrap:pretty">This league starts in {{ L.start }}. Picks open once entries close.</div>
+            </sc-if>
+            <sc-if value="{{ pickClosed }}" hint-placeholder-val="{{ false }}">
+              <div style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);padding:24px 20px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
+                <span style="font:600 17px Geist,sans-serif">GW14 picks are closed</span>
+                <span style="font:400 14px/1.5 Geist,sans-serif;color:#9a9a97">Your pick: {{ myGwPick }}</span>
+                <button onClick="{{ goTable }}" style="height:48px;padding:0 22px;border-radius:16px;border:0;background:#ff5b1f;color:#fff;font:600 15px Geist,sans-serif;cursor:pointer">See who picked what</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{ pickLocked }}" hint-placeholder-val="{{ false }}">
+              <div style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,91,31,.35);padding:24px 20px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center">
+                <span style="font:600 17px Geist,sans-serif">Pay your entry to pick</span>
+                <span style="font:400 14px/1.5 Geist,sans-serif;color:#9a9a97;text-wrap:pretty">{{ L.name }} has a {{ payFee }} entry fee. Picks unlock once you've paid into the pot.</span>
+                <button onClick="{{ goPayActive }}" style="height:52px;padding:0 26px;border-radius:16px;border:0;background:#ff5b1f;color:#fff;font:600 15px Geist,sans-serif;cursor:pointer">Pay {{ payFee }}</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{ canPick }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;flex-direction:column;gap:22px">
+                <div style="border-radius:22px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);padding:16px 18px;display:flex;flex-direction:column;gap:12px">
+                  <div style="display:flex;justify-content:space-between;font:400 13px Geist,sans-serif;color:#8d8d8a"><span>Already used</span><span>{{ usedCount }} of 20</span></div>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap"><sc-for list="{{ usedList }}" as="u" hint-placeholder-count="6"><span style="height:30px;padding:0 12px;border-radius:15px;background:#242424;font:500 13px Geist,sans-serif;color:#8d8d8a;display:flex;align-items:center;text-decoration:line-through">{{ u }}</span></sc-for></div>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:10px">
+                  <sc-for list="{{ fixtures }}" as="f" hint-placeholder-count="10">
+                    <div style="border-radius:22px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);padding:12px;display:flex;flex-direction:column;gap:10px">
+                      <div style="display:flex;justify-content:space-between;padding:2px 6px 0;font:400 12px Geist,sans-serif;color:#7d7d7a"><span>{{ f.time }}</span><span style="white-space:nowrap">Odds {{ f.ho }} · {{ f.ao }}</span></div>
+                      <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">
+                        <sc-for list="{{ f.sides }}" as="t" hint-placeholder-count="2">
+                          <button onClick="{{ t.onClick }}" disabled="{{ t.used }}" style="height:58px;border-radius:16px;border:1.5px solid {{ t.border }};background:{{ t.bg }};color:#f5f5f4;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:0 14px;text-align:left;cursor:{{ t.cursor }};opacity:{{ t.op }};transition:all .15s;min-width:0">
+                            <span style="font:600 15px Geist,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">{{ t.name }}</span><span style="font:400 12px Geist,sans-serif;color:{{ t.subColor }}">{{ t.sub }}</span>
+                          </button>
+                        </sc-for>
+                      </div>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isPay }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:6px 22px 0;display:flex;flex-direction:column;gap:22px;animation:rise .3s">
+          <sc-if value="{{ payNotDone }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;flex-direction:column;gap:22px">
+              <button onClick="{{ payBack }}" style="width:48px;height:48px;border-radius:24px;border:0;background:#1c1c1c;color:#f5f5f4;font:400 26px Geist,sans-serif;cursor:pointer;padding-bottom:4px">‹</button>
+              <div style="display:flex;flex-direction:column;gap:8px"><span style="font:500 15px Geist,sans-serif;color:#ff5b1f">{{ payTitle }}</span><span style="font:700 36px/1.08 Geist,sans-serif;letter-spacing:-0.025em">Enter<br>The Game</span></div>
+              <div style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);padding:6px 18px">
+                <div style="display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.05);font:400 14px Geist,sans-serif"><span style="color:#8d8d8a">Entry fee</span><span>{{ payFee }}</span></div>
+                <div style="display:flex;justify-content:space-between;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.05);font:400 14px Geist,sans-serif"><span style="color:#8d8d8a">Card processing</span><span>{{ payProc }}</span></div>
+                <div style="display:flex;justify-content:space-between;align-items:baseline;padding:14px 0"><span style="font:500 15px Geist,sans-serif">Total</span><span style="font:600 24px Geist,sans-serif;letter-spacing:-0.02em">{{ payTotal }}</span></div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font:500 13px Geist,sans-serif;color:#8d8d8a">Card details</span><button onClick="{{ fillTest }}" style="border:0;background:none;padding:0;color:#ff5b1f;font:500 13px Geist,sans-serif;cursor:pointer">Use test card</button></div>
+                <div style="border-radius:20px;border:1.5px solid #262626;background:#1a1a1a;overflow:hidden">
+                  <input value="{{ cardNum }}" onChange="{{ onNum }}" placeholder="Card number" inputMode="numeric" style="width:100%;height:56px;border:0;border-bottom:1px solid #262626;background:transparent;color:#f5f5f4;padding:0 18px;font:500 16px 'Geist Mono',monospace">
+                  <div style="display:grid;grid-template-columns:1fr 1fr 1fr">
+                    <input value="{{ cardExp }}" onChange="{{ onExp }}" placeholder="MM / YY" inputMode="numeric" style="min-width:0;height:56px;border:0;border-right:1px solid #262626;background:transparent;color:#f5f5f4;padding:0 18px;font:500 15px 'Geist Mono',monospace">
+                    <input value="{{ cardCvc }}" onChange="{{ onCvc }}" placeholder="CVC" inputMode="numeric" style="min-width:0;height:56px;border:0;border-right:1px solid #262626;background:transparent;color:#f5f5f4;padding:0 18px;font:500 15px 'Geist Mono',monospace">
+                    <input value="{{ cardZip }}" onChange="{{ onZip }}" placeholder="Postcode" style="min-width:0;height:56px;border:0;background:transparent;color:#f5f5f4;padding:0 18px;font:500 15px Geist,sans-serif;text-transform:uppercase">
+                  </div>
+                </div>
+              </div>
+              <button onClick="{{ onPay }}" disabled="{{ payDisabled }}" style="height:60px;border-radius:20px;border:0;background:{{ payBg }};color:{{ payFg }};font:600 17px Geist,sans-serif;cursor:pointer;transition:all .15s">{{ payLabel }}</button>
+              <div style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center">
+                <span style="display:flex;align-items:center;gap:7px;font:500 13px Geist,sans-serif;color:#9a9a97"><span style="width:10px;height:8px;border-radius:2px;background:#9a9a97;position:relative;top:1px"></span>Secure payment with Stripe</span>
+                <span style="font:400 12px/1.5 Geist,sans-serif;color:#66665f;max-width:280px;text-wrap:pretty">Your card details go straight to Stripe. LMS never stores them. The pot is held until the league ends, then paid to the winner.</span>
+              </div>
+            </div>
+          </sc-if>
+          <sc-if value="{{ payDone }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:22px;padding-top:40px;animation:rise .3s">
+              <div style="width:84px;height:84px;border-radius:42px;background:#ff5b1f;display:flex;align-items:center;justify-content:center;box-shadow:0 0 50px rgba(255,91,31,.45);font:36px/1 system-ui">⚽</div>
+              <div style="display:flex;flex-direction:column;gap:8px"><span style="font:500 15px Geist,sans-serif;color:#ff5b1f">Payment complete</span><span style="font:700 40px/1.05 Geist,sans-serif;letter-spacing:-0.025em">You're In<br>The Pot</span></div>
+              <div style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);padding:6px 18px">
+                <sc-for list="{{ receipt }}" as="r" hint-placeholder-count="4"><div style="display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.05);font:400 14px Geist,sans-serif"><span style="color:#8d8d8a">{{ r.k }}</span><span style="text-align:right">{{ r.v }}</span></div></sc-for>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                <button onClick="{{ goTable }}" style="height:56px;border-radius:18px;border:1px solid rgba(255,255,255,.1);background:transparent;color:#f5f5f4;font:600 15px Geist,sans-serif;cursor:pointer">View table</button>
+                <button onClick="{{ payDoneB }}" style="height:56px;border-radius:18px;border:0;background:#ff5b1f;color:#fff;font:600 15px Geist,sans-serif;cursor:pointer">{{ payDoneBLabel }}</button>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isDarts }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:6px 22px 0;display:flex;flex-direction:column;gap:22px;animation:rise .3s">
+          <button onClick="{{ goTable }}" style="width:48px;height:48px;border-radius:24px;border:0;background:#1c1c1c;color:#f5f5f4;font:400 26px Geist,sans-serif;cursor:pointer;padding-bottom:4px">‹</button>
+          <div style="position:relative;height:250px;margin:-8px -22px 0;display:flex;align-items:center;justify-content:center;overflow:hidden;background:radial-gradient(60% 70% at 50% 50%,rgba(255,91,31,.22),transparent 70%)">
+            <div style="position:relative;width:232px;height:232px;border-radius:50%;background:#0c0c0c;box-shadow:0 30px 60px rgba(0,0,0,.6),0 0 0 6px #1d1d1d,0 0 0 7px rgba(255,255,255,.06)">
+              <div style="position:absolute;inset:22px;border-radius:50%;background:repeating-conic-gradient(from -9deg,#c8202f 0deg 18deg,#1f7a46 18deg 36deg)"></div>
+              <div style="position:absolute;inset:30px;border-radius:50%;background:repeating-conic-gradient(from -9deg,#141414 0deg 18deg,#eadfc4 18deg 36deg)"></div>
+              <div style="position:absolute;inset:66px;border-radius:50%;background:repeating-conic-gradient(from -9deg,#c8202f 0deg 18deg,#1f7a46 18deg 36deg)"></div>
+              <div style="position:absolute;inset:74px;border-radius:50%;background:repeating-conic-gradient(from -9deg,#141414 0deg 18deg,#eadfc4 18deg 36deg)"></div>
+              <div style="position:absolute;inset:104px;border-radius:50%;background:#1f7a46"></div>
+              <div style="position:absolute;inset:110px;border-radius:50%;background:#c8202f"></div>
+              <div style="position:absolute;inset:22px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(200,200,200,.35),inset 0 0 30px rgba(0,0,0,.35)"></div>
+              <span style="position:absolute;left:50%;top:4px;transform:translateX(-50%);font:600 12px Geist,sans-serif;color:#d8d8d4">20</span>
+              <span style="position:absolute;left:50%;bottom:4px;transform:translateX(-50%);font:600 12px Geist,sans-serif;color:#d8d8d4">3</span>
+              <span style="position:absolute;top:50%;left:6px;transform:translateY(-50%);font:600 12px Geist,sans-serif;color:#d8d8d4">11</span>
+              <span style="position:absolute;top:50%;right:7px;transform:translateY(-50%);font:600 12px Geist,sans-serif;color:#d8d8d4">6</span>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px"><span style="font:500 15px Geist,sans-serif;color:#ff5b1f">{{ L.name }} · Bonus cup</span><span style="font:700 36px/1.08 Geist,sans-serif;letter-spacing:-0.025em">World Darts<br>Cup</span><span style="font:400 14px/1.5 Geist,sans-serif;color:#9a9a97">PDC World Championship · Alexandra Palace · 11 Dec – 3 Jan</span></div>
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+            <sc-for list="{{ dStats }}" as="s" hint-placeholder-count="3">
+              <div style="border-radius:20px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);padding:16px 8px 14px;display:flex;flex-direction:column;align-items:center;gap:6px"><span style="font:600 24px/1 Geist,sans-serif;letter-spacing:-0.02em;color:{{ s.color }}">{{ s.value }}</span><span style="font:400 12.5px Geist,sans-serif;color:#9a9a97">{{ s.label }}</span></div>
+            </sc-for>
+          </div>
+
+          <sc-if value="{{ dOpen }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;flex-direction:column;gap:22px">
+              <sc-if value="{{ dNotEntered }}" hint-placeholder-val="{{ true }}">
+                <div style="border-radius:24px;background:rgba(255,91,31,.08);border:1px solid rgba(255,91,31,.35);padding:18px;display:flex;flex-direction:column;gap:14px">
+                  <div style="display:flex;flex-direction:column;gap:4px"><span style="font:600 17px Geist,sans-serif">Entries close Thu 10 Dec, 19:00</span><span style="font:400 13.5px/1.5 Geist,sans-serif;color:#9a9a97;text-wrap:pretty">Open to everyone in the league, including players already knocked out of the main game. Separate £5 pot.</span></div>
+                  <button onClick="{{ dEnter }}" style="height:56px;border-radius:18px;border:0;background:#ff5b1f;color:#fff;font:600 16px Geist,sans-serif;cursor:pointer" style-hover="background:#ff6d36">Enter for £5</button>
+                </div>
+              </sc-if>
+              <sc-if value="{{ dEntered }}" hint-placeholder-val="{{ false }}">
+                <div style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,91,31,.35);padding:16px 18px;display:flex;align-items:center;gap:12px">
+                  <span style="width:28px;height:28px;border-radius:14px;background:#ff5b1f;color:#fff;font:700 13px Geist,sans-serif;display:flex;align-items:center;justify-content:center;flex:none">✓</span>
+                  <span style="font:400 14px/1.5 Geist,sans-serif;color:#c9c9c6;text-wrap:pretty">You're in. The draw is made when entries close and your first opponent appears here.</span>
+                </div>
+              </sc-if>
+              <div style="display:flex;flex-direction:column;gap:12px">
+                <span style="font:600 19px Geist,sans-serif">How It Works</span>
+                <div style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);padding:6px 18px">
+                  <sc-for list="{{ dRules }}" as="r" hint-placeholder-count="4">
+                    <div style="display:flex;gap:14px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.05)"><span style="font:600 13px 'Geist Mono',monospace;color:#ff5b1f;padding-top:1px">{{ r.n }}</span><span style="font:400 14px/1.5 Geist,sans-serif;color:#c9c9c6;text-wrap:pretty">{{ r.t }}</span></div>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:12px">
+                <span style="font:600 19px Geist,sans-serif">Rounds</span>
+                <div style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);padding:4px 18px">
+                  <sc-for list="{{ dSchedule }}" as="r" hint-placeholder-count="4">
+                    <div style="display:flex;justify-content:space-between;gap:12px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.05)"><div style="display:flex;flex-direction:column;gap:2px"><span style="font:500 14.5px Geist,sans-serif">{{ r.cup }}</span><span style="font:400 12.5px Geist,sans-serif;color:#8d8d8a">Pick from {{ r.pdc }}</span></div><span style="font:400 13.5px Geist,sans-serif;color:#c9c9c6;white-space:nowrap">{{ r.dates }}</span></div>
+                  </sc-for>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:12px">
+                <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font:600 19px Geist,sans-serif">Entered</span><span style="font:400 13px Geist,sans-serif;color:#8d8d8a">{{ dEntrantCount }}</span></div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px"><sc-for list="{{ dEntrants }}" as="e" hint-placeholder-count="11"><span style="height:32px;padding:0 12px;border-radius:16px;background:{{ e.bg }};color:{{ e.fg }};font:500 13px Geist,sans-serif;display:flex;align-items:center">{{ e.name }}</span></sc-for></div>
+              </div>
+            </div>
+          </sc-if>
+
+          <sc-if value="{{ dLive }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;flex-direction:column;gap:22px">
+              <div style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,91,31,.35);padding:20px;display:flex;flex-direction:column;gap:16px">
+                <div style="display:flex;justify-content:space-between;font:500 13px Geist,sans-serif"><span style="color:#ff7a47">Quarter-final · PDC Round 2</span><span style="color:#8d8d8a">Picks close 20 Dec, 12:00</span></div>
+                <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px">
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div style="width:56px;height:56px;border-radius:28px;background:#ff5b1f;display:flex;align-items:center;justify-content:center;font:600 16px Geist,sans-serif">{{ myInitials }}</div><span style="font:600 15px Geist,sans-serif">You</span><span style="font:400 12px Geist,sans-serif;color:{{ dPickColor }};text-align:center">{{ dPickText }}</span></div>
+                  <span style="font:500 13px Geist,sans-serif;color:#55554f">vs</span>
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div style="width:56px;height:56px;border-radius:28px;background:#262626;display:flex;align-items:center;justify-content:center;font:600 16px Geist,sans-serif;color:#c9c9c6">TR</div><span style="font:600 15px Geist,sans-serif">Tom R</span><span style="font:400 12px Geist,sans-serif;color:#8d8d8a">Pick hidden</span></div>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:12px">
+                <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font:600 19px Geist,sans-serif">Pick Your Darter</span><span style="font:400 12.5px Geist,sans-serif;color:#8d8d8a">Sample draw</span></div>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span style="font:400 13px Geist,sans-serif;color:#8d8d8a">Already used</span><span style="height:28px;padding:0 12px;border-radius:14px;background:#242424;font:500 12.5px Geist,sans-serif;color:#8d8d8a;display:flex;align-items:center;text-decoration:line-through">Danny Noppert</span></div>
+                <sc-for list="{{ dMatches }}" as="f" hint-placeholder-count="8">
+                  <div style="border-radius:22px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);padding:12px;display:flex;flex-direction:column;gap:10px">
+                    <div style="padding:2px 6px 0;font:400 12px Geist,sans-serif;color:#7d7d7a">{{ f.when }}</div>
+                    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">
+                      <sc-for list="{{ f.sides }}" as="t" hint-placeholder-count="2">
+                        <button onClick="{{ t.onClick }}" style="min-height:58px;border-radius:16px;border:1.5px solid {{ t.border }};background:{{ t.bg }};color:#f5f5f4;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:8px 14px;text-align:left;cursor:pointer;transition:all .15s;min-width:0">
+                          <span style="font:600 14.5px/1.25 Geist,sans-serif">{{ t.name }}</span><span style="font:400 12px Geist,sans-serif;color:{{ t.subColor }}">{{ t.sub }}</span>
+                        </button>
+                      </sc-for>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:12px">
+                <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font:600 19px Geist,sans-serif">The Draw</span><span style="font:400 12.5px Geist,sans-serif;color:#8d8d8a">Swipe to see the final →</span></div>
+                <div style="overflow-x:auto;overflow-y:hidden;margin:0 -22px;padding:0 22px 4px">
+                  <div style="display:flex;gap:0;width:max-content">
+                    <sc-for list="{{ dBracket }}" as="col" hint-placeholder-count="4">
+                      <div style="display:flex;flex-direction:column;width:174px;flex:none">
+                        <span style="height:26px;font:500 12px Geist,sans-serif;color:{{ col.labelColor }};text-transform:uppercase;letter-spacing:0.05em;padding-left:14px">{{ col.label }}</span>
+                        <div style="height:864px;display:flex;flex-direction:column">
+                          <sc-for list="{{ col.pairs }}" as="p" hint-placeholder-count="2">
+                            <div style="flex:1;min-height:0;position:relative;display:flex;flex-direction:column">
+                              <sc-for list="{{ p.matches }}" as="m" hint-placeholder-count="2">
+                                <div style="flex:1;min-height:0;display:flex;align-items:center;position:relative;padding:0 14px">
+                                  <sc-if value="{{ col.inLine }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;left:0;top:50%;width:14px;height:2px;background:#333"></span></sc-if>
+                                  <div style="width:146px;border-radius:12px;background:#1a1a1a;border:1px solid {{ m.border }};overflow:hidden">
+                                    <sc-for list="{{ m.rows }}" as="r" hint-placeholder-count="2">
+                                      <div style="display:flex;flex-direction:column;gap:1px;padding:7px 10px;border-bottom:1px solid rgba(255,255,255,.04);background:{{ r.bg }}">
+                                        <span style="font:{{ r.weight }} 13px Geist,sans-serif;color:{{ r.color }};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.name }}</span>
+                                        <span style="font:400 10.5px Geist,sans-serif;color:#77776f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:13px">{{ r.sub }}</span>
+                                      </div>
+                                    </sc-for>
+                                  </div>
+                                </div>
+                              </sc-for>
+                              <sc-if value="{{ p.conn }}" hint-placeholder-val="{{ false }}"><span style="position:absolute;right:0;top:25%;bottom:25%;width:14px;border:2px solid #333;border-left:0;border-radius:0 8px 8px 0"></span></sc-if>
+                            </div>
+                          </sc-for>
+                        </div>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+                <span style="font:600 17px Geist,sans-serif;margin-top:6px">Results By Round</span>
+                <div style="height:48px;border-radius:24px;background:#1a1a1a;padding:5px;display:grid;grid-template-columns:repeat(4,1fr)">
+                  <sc-for list="{{ dRoundTabs }}" as="t" hint-placeholder-count="4"><button onClick="{{ t.onClick }}" style="border:0;border-radius:19px;background:{{ t.bg }};color:{{ t.fg }};font:600 13px Geist,sans-serif;cursor:pointer">{{ t.label }}</button></sc-for>
+                </div>
+                <sc-for list="{{ dTies }}" as="t" hint-placeholder-count="4">
+                  <div style="border-radius:20px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);padding:12px 16px;display:flex;flex-direction:column;gap:6px">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="font:{{ t.aWeight }} 14.5px Geist,sans-serif;color:{{ t.aColor }}">{{ t.a }}</span><span style="font:500 12px Geist,sans-serif;color:#55554f">vs</span><span style="font:{{ t.bWeight }} 14.5px Geist,sans-serif;color:{{ t.bColor }};text-align:right">{{ t.b }}</span></div>
+                    <span style="font:400 12px Geist,sans-serif;color:#77776f">{{ t.detail }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isChat }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:6px 0 0;display:flex;flex-direction:column;gap:18px;animation:rise .3s">
+          <div style="padding:0 22px;display:flex;align-items:center;gap:14px">
+            <button onClick="{{ goTable }}" style="width:48px;height:48px;border-radius:24px;border:0;background:#1c1c1c;color:#f5f5f4;font:400 26px Geist,sans-serif;cursor:pointer;padding-bottom:4px;flex:none">‹</button>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font:700 22px/1.1 Geist,sans-serif;letter-spacing:-0.01em">Gameweek {{ chatGw }} Chat</span><span style="font:400 13px Geist,sans-serif;color:#8d8d8a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ L.name }} · {{ chatMembers }}</span></div>
+          </div>
+          <div style="display:flex;gap:6px;overflow-x:auto;padding:0 22px"><sc-for list="{{ chatChips }}" as="g" hint-placeholder-count="7"><button onClick="{{ g.onClick }}" style="height:36px;min-width:58px;padding:0 12px;border-radius:18px;border:1px solid {{ g.border }};background:{{ g.bg }};color:{{ g.fg }};font:600 12.5px 'Geist Mono',monospace;cursor:pointer;flex:none">{{ g.label }}</button></sc-for></div>
+          <div style="padding:0 16px;display:flex;flex-direction:column;gap:6px">
+            <sc-for list="{{ messages }}" as="m" hint-placeholder-count="6">
+              <div style="display:flex;flex-direction:column;align-items:{{ m.align }};gap:3px;margin-top:{{ m.gap }}">
+                <sc-if value="{{ m.sys }}" hint-placeholder-val="{{ false }}">
+                  <div style="align-self:center;max-width:300px;border-radius:14px;background:#191919;border:1px solid #262626;padding:8px 14px;font:500 12.5px/1.45 Geist,sans-serif;color:#a3a3a0;text-align:center;text-wrap:pretty">{{ m.text }}</div>
+                </sc-if>
+                <sc-if value="{{ m.wheel }}" hint-placeholder-val="{{ false }}">
+                  <div style="align-self:stretch;margin:6px 0;border-radius:20px;background:#1a1a1a;border:1px solid rgba(255,91,31,.4);padding:14px 16px;display:flex;gap:12px;align-items:flex-start">
+                    <div style="width:40px;height:40px;border-radius:20px;background:conic-gradient(#ff5b1f 0 72deg,#262626 72deg 144deg,#b8400f 144deg 216deg,#1c1c1c 216deg 288deg,#3a3a3a 288deg);border:3px solid #222;flex:none"></div>
+                    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+                      <span style="font:500 11.5px Geist,sans-serif;color:#ff7a47;text-transform:uppercase;letter-spacing:0.05em">{{ m.kicker }}</span>
+                      <span style="font:600 15px Geist,sans-serif">{{ m.title }}</span>
+                      <span style="font:400 13.5px/1.45 Geist,sans-serif;color:#c9c9c6;text-wrap:pretty">{{ m.text }}</span>
+                    </div>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ m.user }}" hint-placeholder-val="{{ true }}">
+                  <sc-if value="{{ m.showName }}" hint-placeholder-val="{{ false }}"><span style="font:500 12px Geist,sans-serif;color:#8d8d8a;padding:0 12px">{{ m.who }}</span></sc-if>
+                  <div style="max-width:270px;border-radius:{{ m.radius }};background:{{ m.bg }};color:{{ m.fg }};padding:10px 14px;font:400 15px/1.4 Geist,sans-serif;text-wrap:pretty">{{ m.text }}</div>
+                </sc-if>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isWheel }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:6px 22px 0;display:flex;flex-direction:column;gap:22px;animation:rise .3s">
+          <button onClick="{{ goTable }}" style="width:48px;height:48px;border-radius:24px;border:0;background:#1c1c1c;color:#f5f5f4;font:400 26px Geist,sans-serif;cursor:pointer;padding-bottom:4px">‹</button>
+          <div style="display:flex;flex-direction:column;gap:8px"><span style="font:500 15px Geist,sans-serif;color:#ff5b1f">{{ L.name }} · Admin</span><span style="font:700 36px/1.08 Geist,sans-serif;letter-spacing:-0.025em">Spin The<br>Wheel</span><span style="font:400 14px/1.5 Geist,sans-serif;color:#9a9a97;margin-top:4px;text-wrap:pretty">For missed picks and late entries. The result is final and shared with the league.</span></div>
+          <sc-if value="{{ hasCases }}" hint-placeholder-val="{{ true }}">
+            <div style="display:flex;flex-direction:column;gap:8px">
+              <sc-for list="{{ wheelCases }}" as="w" hint-placeholder-count="3">
+                <button onClick="{{ w.onClick }}" disabled="{{ w.disabled }}" style="border-radius:18px;border:1.5px solid {{ w.border }};background:{{ w.bg }};color:#f5f5f4;padding:12px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;text-align:left;transition:all .15s">
+                  <span style="width:20px;height:20px;border-radius:10px;border:2px solid {{ w.ring }};display:flex;align-items:center;justify-content:center;flex:none"><span style="width:8px;height:8px;border-radius:4px;background:{{ w.dot }}"></span></span>
+                  <span style="flex:1;font:600 15px Geist,sans-serif">{{ w.name }}</span>
+                  <span style="font:400 12.5px Geist,sans-serif;color:#8d8d8a">{{ w.reason }}</span>
+                </button>
+              </sc-for>
+            </div>
+          </sc-if>
+          <sc-if value="{{ noCases }}" hint-placeholder-val="{{ false }}">
+            <div style="border-radius:22px;border:1.5px dashed #2e2e2e;padding:22px;text-align:center;font:400 14px Geist,sans-serif;color:#8d8d8a">No decisions waiting. Everyone's sorted.</div>
+          </sc-if>
+          <sc-if value="{{ needNotify }}" hint-placeholder-val="{{ false }}">
+            <div style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,255,255,.06);padding:16px 18px;display:flex;flex-direction:column;gap:12px">
+              <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font:600 15px Geist,sans-serif">Step 1 · Tell the league</span><span style="font:400 12.5px Geist,sans-serif;color:#8d8d8a">{{ notifyCount }}</span></div>
+              <div style="border-radius:16px;background:#222;padding:12px 14px;font:400 13.5px/1.5 Geist,sans-serif;color:#c9c9c6">{{ notifyBefore }}</div>
+              <button onClick="{{ notifyLeague }}" style="height:48px;border-radius:16px;border:0;background:#f5f5f4;color:#111;font:600 15px Geist,sans-serif;cursor:pointer" style-hover="background:#fff">Notify league</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ curNotified }}" hint-placeholder-val="{{ false }}">
+            <div style="display:flex;align-items:center;gap:10px;padding:0 4px;font:500 13.5px Geist,sans-serif;color:#9a9a97"><span style="width:20px;height:20px;border-radius:10px;background:#ff5b1f;color:#fff;font:700 11px Geist,sans-serif;display:flex;align-items:center;justify-content:center">✓</span>League notified · {{ notifyCount }}. Result is sent to everyone after the spin.</div>
+          </sc-if>
+          <div style="position:relative;width:300px;height:300px;align-self:center;margin-top:6px">
+            <div style="position:absolute;left:50%;top:-8px;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:24px solid #f5f5f4;z-index:3;filter:drop-shadow(0 3px 6px rgba(0,0,0,.5))"></div>
+            <div style="position:absolute;inset:0;border-radius:50%;background:conic-gradient(#ff5b1f 0deg 72deg,#262626 72deg 144deg,#b8400f 144deg 216deg,#1c1c1c 216deg 288deg,#3a3a3a 288deg 360deg);border:8px solid #1a1a1a;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 20px 50px rgba(0,0,0,.5),0 0 60px rgba(255,91,31,.15);transform:rotate({{ wheelRot }});transition:transform 4.2s cubic-bezier(.15,.75,.12,1)">
+              <span style="position:absolute;left:50%;top:50%;width:86px;text-align:center;font:600 13px/1.15 Geist,sans-serif;color:#fff;transform:translate(-50%,-50%) rotate(36deg) translateY(-88px)">Lose a life</span>
+              <span style="position:absolute;left:50%;top:50%;width:86px;text-align:center;font:600 13px/1.15 Geist,sans-serif;color:#fff;transform:translate(-50%,-50%) rotate(108deg) translateY(-88px)">Random pick</span>
+              <span style="position:absolute;left:50%;top:50%;width:86px;text-align:center;font:600 13px/1.15 Geist,sans-serif;color:#fff;transform:translate(-50%,-50%) rotate(180deg) translateY(-88px)">Bottom club pick</span>
+              <span style="position:absolute;left:50%;top:50%;width:86px;text-align:center;font:600 13px/1.15 Geist,sans-serif;color:#fff;transform:translate(-50%,-50%) rotate(252deg) translateY(-88px)">£5 fine</span>
+              <span style="position:absolute;left:50%;top:50%;width:86px;text-align:center;font:600 13px/1.15 Geist,sans-serif;color:#fff;transform:translate(-50%,-50%) rotate(324deg) translateY(-88px)">No action</span>
+            </div>
+            <div style="position:absolute;left:50%;top:50%;width:70px;height:70px;border-radius:35px;transform:translate(-50%,-50%);background:#111;border:4px solid #1a1a1a;box-shadow:0 0 0 1px rgba(255,255,255,.08);display:flex;align-items:center;justify-content:center;font:700 13px Geist,sans-serif;letter-spacing:0.04em;z-index:2">LMS</div>
+          </div>
+          <sc-if value="{{ wheelHasResult }}" hint-placeholder-val="{{ false }}">
+            <div style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,91,31,.35);padding:18px;display:flex;flex-direction:column;gap:12px;animation:rise .3s">
+              <span style="font:500 13px Geist,sans-serif;color:#ff5b1f">The wheel has spoken</span>
+              <span style="font:700 26px/1.1 Geist,sans-serif;letter-spacing:-0.02em">{{ wheelResult.label }}</span>
+              <span style="font:400 14px/1.5 Geist,sans-serif;color:#c9c9c6;text-wrap:pretty">{{ wheelResult.detail }}</span>
+              <button onClick="{{ applyWheel }}" style="height:54px;border-radius:18px;border:0;background:#ff5b1f;color:#fff;font:600 16px Geist,sans-serif;cursor:pointer;margin-top:4px" style-hover="background:#ff6d36">Apply &amp; notify league</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ wheelNoResult }}" hint-placeholder-val="{{ true }}">
+            <button onClick="{{ spin }}" disabled="{{ spinDisabled }}" style="height:60px;border-radius:20px;border:0;background:{{ spinBg }};color:{{ spinFg }};font:600 17px Geist,sans-serif;cursor:pointer;transition:all .15s">{{ spinLabel }}</button>
+          </sc-if>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isFixtures }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:6px 22px 0;display:flex;flex-direction:column;gap:22px;animation:rise .3s">
+          <div style="display:flex;flex-direction:column;gap:8px"><span style="font:500 15px Geist,sans-serif;color:#ff5b1f">Premier League · Gameweek 14</span><span style="font:700 36px/1.08 Geist,sans-serif;letter-spacing:-0.025em">Fixtures<br>&amp; Form</span></div>
+          <div style="display:flex;align-items:center;gap:14px;font:400 12px Geist,sans-serif;color:#8d8d8a">
+            <span style="display:flex;align-items:center;gap:5px"><span style="width:16px;height:16px;border-radius:5px;background:#ff5b1f"></span>Win</span>
+            <span style="display:flex;align-items:center;gap:5px"><span style="width:16px;height:16px;border-radius:5px;background:#3a3a3a"></span>Draw</span>
+            <span style="display:flex;align-items:center;gap:5px"><span style="width:16px;height:16px;border-radius:5px;border:1.5px solid #3a3a3a"></span>Loss</span>
+            <span style="margin-left:auto">Last 5, oldest first</span>
+          </div>
+          <sc-for list="{{ fixtureDays }}" as="d" hint-placeholder-count="3">
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <span style="font:600 17px Geist,sans-serif">{{ d.day }}</span>
+              <sc-for list="{{ d.items }}" as="f" hint-placeholder-count="3">
+                <div style="border-radius:22px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);padding:14px 16px;display:flex;flex-direction:column;gap:12px">
+                  <div style="display:flex;justify-content:space-between;font:400 12px Geist,sans-serif;color:#7d7d7a"><span>{{ f.time }}</span><span>{{ f.venue }}</span></div>
+                  <sc-for list="{{ f.teams }}" as="t" hint-placeholder-count="2">
+                    <div style="display:flex;align-items:center;gap:10px">
+                      <span style="width:26px;font:500 12px 'Geist Mono',monospace;color:#77776f">{{ t.pos }}</span>
+                      <span style="flex:1;min-width:0;display:flex;align-items:center;gap:8px"><span style="font:600 15px Geist,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ t.name }}</span><sc-if value="{{ t.used }}" hint-placeholder-val="{{ false }}"><span style="height:20px;padding:0 7px;border-radius:10px;background:#262626;color:#8d8d8a;font:500 10.5px Geist,sans-serif;display:flex;align-items:center;flex:none">Used</span></sc-if></span>
+                      <div style="display:flex;gap:4px"><sc-for list="{{ t.form }}" as="r" hint-placeholder-count="5"><span style="width:22px;height:22px;border-radius:6px;background:{{ r.bg }};border:1.5px solid {{ r.border }};color:{{ r.fg }};font:600 11px Geist,sans-serif;display:flex;align-items:center;justify-content:center">{{ r.r }}</span></sc-for></div>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-for>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ isTable }}" hint-placeholder-val="{{ false }}">
+        <div style="padding:6px 0 0;display:flex;flex-direction:column;gap:22px;animation:rise .3s">
+          <div style="display:flex;gap:8px;overflow-x:auto;padding:0 22px"><sc-for list="{{ switcher }}" as="s" hint-placeholder-count="2"><button onClick="{{ s.onClick }}" style="height:40px;padding:0 16px;border-radius:20px;border:1px solid {{ s.border }};background:{{ s.bg }};color:{{ s.fg }};font:500 13.5px Geist,sans-serif;cursor:pointer;white-space:nowrap;flex:none">{{ s.label }}</button></sc-for></div>
+          <div style="padding:0 22px;display:flex;flex-direction:column;gap:22px">
+            <div style="display:flex;flex-direction:column;gap:8px"><span style="font:500 15px Geist,sans-serif;color:#ff5b1f">{{ L.format }} · {{ L.round }}</span><span style="font:700 36px/1.08 Geist,sans-serif;letter-spacing:-0.025em">{{ L.name }}</span></div>
+            <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px">
+              <sc-for list="{{ stats }}" as="s" hint-placeholder-count="3">
+                <div style="border-radius:20px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);padding:16px 8px 14px;display:flex;flex-direction:column;align-items:center;gap:6px">
+                  <span style="font:600 24px/1 Geist,sans-serif;letter-spacing:-0.02em;color:{{ s.color }}">{{ s.value }}</span>
+                  <span style="font:400 12.5px Geist,sans-serif;color:#9a9a97">{{ s.label }}</span>
+                </div>
+              </sc-for>
+            </div>
+
+            <button onClick="{{ goChat }}" style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;color:#f5f5f4;text-align:left" style-hover="background:#1f1f1f">
+              <div style="width:44px;height:44px;border-radius:22px;background:#262626;display:flex;align-items:center;justify-content:center;flex:none"><div style="width:18px;height:14px;border:2px solid #f5f5f4;border-radius:5px 5px 5px 1px"></div></div>
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font:600 15px Geist,sans-serif">Gameweek 14 Chat</span><span style="font:400 13px Geist,sans-serif;color:#8d8d8a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ chatPreview }}</span></div>
+              <span style="min-width:24px;height:24px;padding:0 7px;border-radius:12px;background:#ff5b1f;color:#fff;font:600 12px Geist,sans-serif;display:flex;align-items:center;justify-content:center">{{ chatCount }}</span>
+            </button>
+            <sc-if value="{{ hasDarts }}" hint-placeholder-val="{{ false }}">
+              <button onClick="{{ goDarts }}" style="border-radius:24px;background:linear-gradient(135deg,rgba(255,91,31,.16),rgba(255,91,31,.04));border:1px solid rgba(255,91,31,.35);padding:14px 16px;display:flex;align-items:center;gap:12px;cursor:pointer;color:#f5f5f4;text-align:left">
+                <div style="width:44px;height:44px;border-radius:22px;background:#111;border:2px solid #ff5b1f;display:flex;align-items:center;justify-content:center;flex:none"><div style="width:20px;height:20px;border-radius:10px;border:2px solid #f5f5f4;display:flex;align-items:center;justify-content:center"><div style="width:6px;height:6px;border-radius:3px;background:#ff5b1f"></div></div></div>
+                <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font:500 11.5px Geist,sans-serif;color:#ff7a47;text-transform:uppercase;letter-spacing:0.05em">Bonus cup</span><span style="font:600 15px Geist,sans-serif">World Darts Cup</span><span style="font:400 13px Geist,sans-serif;color:#9a9a97">{{ dCardStatus }}</span></div>
+                <span style="font:400 22px Geist,sans-serif;color:#9a9a97">›</span>
+              </button>
+            </sc-if>
+            <sc-if value="{{ unpaid }}" hint-placeholder-val="{{ false }}">
+              <div style="border-radius:24px;background:rgba(255,91,31,.08);border:1px solid rgba(255,91,31,.35);padding:16px 10px 16px 18px;display:flex;align-items:center;gap:12px">
+                <div style="flex:1;display:flex;flex-direction:column;gap:3px"><span style="font:600 15px Geist,sans-serif">Entry not paid</span><span style="font:400 13px Geist,sans-serif;color:#9a9a97">Pay {{ payFee }} to make picks</span></div>
+                <button onClick="{{ goPayActive }}" style="height:46px;padding:0 20px;border-radius:14px;border:0;background:#ff5b1f;color:#fff;font:600 15px Geist,sans-serif;cursor:pointer" style-hover="background:#ff6d36">Pay {{ payFee }}</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{ adminHasCases }}" hint-placeholder-val="{{ false }}">
+              <div style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,91,31,.35);padding:16px 10px 16px 18px;display:flex;align-items:center;gap:12px">
+                <div style="width:44px;height:44px;border-radius:22px;background:conic-gradient(#ff5b1f 0 72deg,#262626 72deg 144deg,#b8400f 144deg 216deg,#1c1c1c 216deg 288deg,#3a3a3a 288deg);flex:none;border:3px solid #222"></div>
+                <div style="flex:1;display:flex;flex-direction:column;gap:3px"><span style="font:600 15px Geist,sans-serif">{{ caseCount }}</span><span style="font:400 13px Geist,sans-serif;color:#9a9a97">Missed picks and late entries</span></div>
+                <button onClick="{{ goWheel }}" style="height:46px;padding:0 18px;border-radius:14px;border:0;background:#ff5b1f;color:#fff;font:600 15px Geist,sans-serif;cursor:pointer" style-hover="background:#ff6d36">Spin</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{ L.admin }}" hint-placeholder-val="{{ false }}">
+              <div style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,91,31,.3);padding:18px;display:flex;flex-direction:column;gap:14px">
+                <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font:600 16px Geist,sans-serif">Invite players</span><span style="font:400 12.5px Geist,sans-serif;color:#8d8d8a">You're the admin</span></div>
+                <div style="display:grid;grid-template-columns:repeat(6,1fr);gap:6px"><sc-for list="{{ codeChars }}" as="c" hint-placeholder-count="6"><span style="height:50px;border-radius:12px;background:#242424;display:flex;align-items:center;justify-content:center;font:600 22px 'Geist Mono',monospace">{{ c }}</span></sc-for></div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+                  <button onClick="{{ copyCode }}" style="height:46px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:transparent;color:#f5f5f4;font:600 14px Geist,sans-serif;cursor:pointer" style-hover="background:#222">Copy code</button>
+                  <button onClick="{{ shareCode }}" style="height:46px;border-radius:14px;border:0;background:#ff5b1f;color:#fff;font:600 14px Geist,sans-serif;cursor:pointer" style-hover="background:#ff6d36">Share invite</button>
+                </div>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ isCup }}" hint-placeholder-val="{{ false }}">
+              <div style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);padding:20px;display:flex;flex-direction:column;gap:16px">
+                <span style="font:500 13px Geist,sans-serif;color:#8d8d8a;text-align:center">Your semi-final</span>
+                <div style="display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px">
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div style="width:56px;height:56px;border-radius:28px;background:#ff5b1f;display:flex;align-items:center;justify-content:center;font:600 16px Geist,sans-serif">{{ myInitials }}</div><span style="font:600 15px Geist,sans-serif">You</span><span style="font:400 12px Geist,sans-serif;color:#8d8d8a">{{ cupMyPick }}</span></div>
+                  <span style="font:500 13px Geist,sans-serif;color:#55554f">vs</span>
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:8px"><div style="width:56px;height:56px;border-radius:28px;background:#262626;display:flex;align-items:center;justify-content:center;font:600 16px Geist,sans-serif;color:#c9c9c6">TR</div><span style="font:600 15px Geist,sans-serif">Tom R</span><span style="font:400 12px Geist,sans-serif;color:#8d8d8a">Pick hidden</span></div>
+                </div>
+                <span style="font:400 13px/1.5 Geist,sans-serif;color:#9a9a97;text-align:center;text-wrap:pretty">Your team wins and his doesn't, you're in the final. Same result for both and the tie replays in GW15.</span>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ started }}" hint-placeholder-val="{{ true }}">
+              <div style="display:flex;flex-direction:column;gap:12px">
+                <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font:600 19px Geist,sans-serif">Who Picked What</span><span style="font:400 13px Geist,sans-serif;color:#8d8d8a">Gameweek {{ gwSel }}</span></div>
+                <div style="display:flex;gap:6px;overflow-x:auto;margin:0 -22px;padding:0 22px"><sc-for list="{{ gwChips }}" as="g" hint-placeholder-count="7"><button onClick="{{ g.onClick }}" style="height:38px;min-width:60px;padding:0 14px;border-radius:19px;border:1px solid {{ g.border }};background:{{ g.bg }};color:{{ g.fg }};font:600 13px 'Geist Mono',monospace;cursor:pointer;flex:none;display:flex;align-items:center;justify-content:center;gap:6px">{{ g.label }}<sc-if value="{{ g.live }}" hint-placeholder-val="{{ false }}"><span style="width:6px;height:6px;border-radius:3px;background:#ff5b1f"></span></sc-if></button></sc-for></div>
+                <sc-if value="{{ gwHidden }}" hint-placeholder-val="{{ false }}">
+                  <div style="border-radius:24px;border:1.5px dashed #2e2e2e;padding:26px 20px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center">
+                    <span style="font:600 16px Geist,sans-serif">Picks hidden until the deadline</span>
+                    <span style="font:400 13.5px/1.5 Geist,sans-serif;color:#8d8d8a;text-wrap:pretty">Everyone's GW14 picks are revealed when picks close.</span>
+                    <span style="font:500 15px 'Geist Mono',monospace;color:#ff5b1f;margin-top:4px">{{ countdown }}</span>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ gwShown }}" hint-placeholder-val="{{ false }}">
+                  <div style="display:flex;flex-direction:column;gap:12px">
+                    <div style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);padding:16px 18px;display:flex;flex-direction:column;gap:12px">
+                      <sc-for list="{{ teamSummary }}" as="t" hint-placeholder-count="4">
+                        <div style="display:flex;align-items:center;gap:10px">
+                          <span style="width:104px;font:500 13.5px Geist,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none">{{ t.team }}</span>
+                          <div style="flex:1;height:8px;border-radius:4px;background:#242424;overflow:hidden"><div style="height:100%;width:{{ t.w }};border-radius:4px;background:{{ t.bar }}"></div></div>
+                          <span style="width:20px;text-align:right;font:600 13px 'Geist Mono',monospace">{{ t.count }}</span>
+                        </div>
+                      </sc-for>
+                    </div>
+                    <div style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);padding:4px 0">
+                      <sc-for list="{{ gwRows }}" as="p" hint-placeholder-count="6">
+                        <div style="display:flex;align-items:center;gap:12px;padding:10px 16px">
+                          <div style="width:36px;height:36px;border-radius:18px;background:{{ p.avBg }};color:{{ p.avFg }};display:flex;align-items:center;justify-content:center;font:600 12px Geist,sans-serif;flex:none">{{ p.initials }}</div>
+                          <span style="flex:1;min-width:0;font:500 14.5px Geist,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.name }}</span>
+                          <span style="font:500 14px Geist,sans-serif;color:#c9c9c6;white-space:nowrap">{{ p.team }}</span>
+                          <span style="min-width:24px;height:24px;padding:0 6px;border-radius:7px;background:{{ p.resBg }};border:1.5px solid {{ p.resBorder }};color:{{ p.resFg }};font:600 11px Geist,sans-serif;display:flex;align-items:center;justify-content:center;flex:none">{{ p.res }}</span>
+                        </div>
+                      </sc-for>
+                    </div>
+                  </div>
+                </sc-if>
+              </div>
+            </sc-if>
+
+            <sc-if value="{{ hasWheelLog }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <span style="font:600 19px Geist,sans-serif">Wheel Decisions</span>
+                <div style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);padding:4px 0">
+                  <sc-for list="{{ wheelLog }}" as="w" hint-placeholder-count="1">
+                    <div style="display:flex;flex-direction:column;gap:3px;padding:12px 18px">
+                      <div style="display:flex;justify-content:space-between;gap:10px"><span style="font:500 14.5px Geist,sans-serif">{{ w.name }}</span><span style="height:22px;padding:0 9px;border-radius:11px;background:rgba(255,91,31,.14);color:#ff7a47;font:500 11.5px Geist,sans-serif;display:flex;align-items:center;white-space:nowrap">{{ w.label }}</span></div>
+                      <span style="font:400 12.5px/1.45 Geist,sans-serif;color:#8d8d8a">{{ w.reason }} · {{ w.detail }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+
+            <div style="display:flex;flex-direction:column;gap:10px">
+              <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font:600 19px Geist,sans-serif">Still In</span><span style="font:400 12px Geist,sans-serif;color:#8d8d8a;white-space:nowrap">⚽ left · ☠️ lost</span></div>
+              <div style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);padding:4px 0">
+                <sc-for list="{{ aliveRows }}" as="p" hint-placeholder-count="6">
+                  <div style="display:flex;align-items:center;gap:12px;padding:11px 16px">
+                    <div style="width:40px;height:40px;border-radius:20px;background:{{ p.avBg }};color:{{ p.avFg }};display:flex;align-items:center;justify-content:center;font:600 13px Geist,sans-serif;flex:none">{{ p.initials }}</div>
+                    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font:500 15px Geist,sans-serif">{{ p.name }}</span><span style="font:400 12px Geist,sans-serif;color:#8d8d8a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.note }}</span></div>
+                    <span style="font:16px/1 system-ui;letter-spacing:2px;white-space:nowrap">{{ p.icons }}</span>
+                  </div>
+                </sc-for>
+              </div>
+            </div>
+            <sc-if value="{{ hasOut }}" hint-placeholder-val="{{ false }}">
+              <div style="display:flex;flex-direction:column;gap:10px">
+                <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font:600 19px Geist,sans-serif;color:#9a9a97">Knocked Out</span><span style="font:400 13px Geist,sans-serif;color:#8d8d8a">{{ outCount }}</span></div>
+                <div style="border-radius:24px;background:#161616;padding:4px 0">
+                  <sc-for list="{{ outRows }}" as="p" hint-placeholder-count="4">
+                    <div style="display:flex;align-items:center;gap:12px;padding:10px 16px;opacity:.75">
+                      <div style="width:36px;height:36px;border-radius:18px;background:#222;color:#8d8d8a;display:flex;align-items:center;justify-content:center;font:600 12px Geist,sans-serif;flex:none">{{ p.initials }}</div>
+                      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font:500 14px Geist,sans-serif;color:#c9c9c6">{{ p.name }}</span><span style="font:400 12px Geist,sans-serif;color:#77776f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ p.note }}</span></div>
+                      <span style="font:15px/1 system-ui;letter-spacing:2px;white-space:nowrap">{{ p.icons }}</span>
+                    </div>
+                  </sc-for>
+                </div>
+              </div>
+            </sc-if>
+            <div style="border-radius:24px;background:#1a1a1a;border:1px solid rgba(255,255,255,.05);padding:4px 18px">
+              <sc-for list="{{ rules }}" as="r" hint-placeholder-count="4">
+                <div style="display:flex;justify-content:space-between;gap:16px;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.05)"><span style="font:400 14px Geist,sans-serif;color:#8d8d8a">{{ r.k }}</span><span style="font:500 14px Geist,sans-serif;text-align:right">{{ r.v }}</span></div>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{ isChat }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;left:0;right:0;bottom:0;z-index:8;padding:10px 14px 30px;background:linear-gradient(rgba(17,17,17,0),#111 30%);display:flex;gap:8px;align-items:center">
+        <form onSubmit="{{ onDraftSubmit }}" style="flex:1;min-width:0;display:flex"><input value="{{ draft }}" onChange="{{ onDraft }}" placeholder="{{ chatPlaceholder }}" style="flex:1;min-width:0;height:52px;border-radius:26px;border:1.5px solid #262626;background:#1a1a1a;color:#f5f5f4;padding:0 20px;font:400 15px Geist,sans-serif"></form>
+        <button onClick="{{ sendMsg }}" style="width:52px;height:52px;border-radius:26px;border:0;background:{{ sendBg }};color:#fff;font:600 20px Geist,sans-serif;cursor:pointer;flex:none">↑</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{ showDartsBar }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;left:16px;right:16px;bottom:28px;z-index:8;border-radius:24px;background:#222;border:1px solid rgba(255,255,255,.08);padding:10px 10px 10px 20px;display:flex;align-items:center;gap:12px;box-shadow:0 16px 40px rgba(0,0,0,.6);animation:rise .2s">
+        <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="font:400 12px Geist,sans-serif;color:#8d8d8a">Quarter-final pick</span><span style="font:600 17px Geist,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ dSelName }}</span></div>
+        <button onClick="{{ dLock }}" style="height:48px;padding:0 22px;border-radius:16px;border:0;background:#ff5b1f;color:#fff;font:600 15px Geist,sans-serif;cursor:pointer">Lock In</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{ showPickBar }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;left:16px;right:16px;bottom:118px;z-index:8;border-radius:24px;background:#222;border:1px solid rgba(255,255,255,.08);padding:10px 10px 10px 20px;display:flex;align-items:center;gap:12px;box-shadow:0 16px 40px rgba(0,0,0,.6);animation:rise .2s">
+        <div style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font:400 12px Geist,sans-serif;color:#8d8d8a">Your pick</span><span style="font:600 17px Geist,sans-serif">{{ selected.name }}</span></div>
+        <button onClick="{{ openSheet }}" style="height:48px;padding:0 22px;border-radius:16px;border:0;background:#ff5b1f;color:#fff;font:600 15px Geist,sans-serif;cursor:pointer" style-hover="background:#ff6d36">Lock In</button>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{ showTabs }}" hint-placeholder-val="{{ false }}">
+      <div style="position:absolute;left:16px;right:16px;bottom:28px;height:76px;border-radius:38px;background:#1c1c1c;border:1px solid rgba(255,255,255,.06);display:flex;justify-content:space-between;align-items:center;padding:0 12px;z-index:9;box-shadow:0 10px 30px rgba(0,0,0,.45)">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+          <button onClick="{{ t.onClick }}" style="justify-self:center;height:56px;min-width:56px;padding:0 {{ t.pad }};border-radius:28px;border:0;background:{{ t.bg }};color:{{ t.fg }};display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;font:600 14px Geist,sans-serif;transition:all .2s">
+            <span style="width:18px;height:18px;border:2px solid currentColor;border-radius:{{ t.radius }};flex:none"></span>
+            <sc-if value="{{ t.active }}" hint-placeholder-val="{{ false }}"><span>{{ t.label }}</span></sc-if>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+  </sc-if>
+
+  <sc-if value="{{ sheetOpen }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;inset:0;z-index:25;display:flex;flex-direction:column;justify-content:flex-end">
+      <div onClick="{{ closeSheet }}" style="position:absolute;inset:0;background:rgba(0,0,0,.6);animation:fade .2s"></div>
+      <div style="position:relative;background:#1a1a1a;border-radius:32px 32px 0 0;padding:12px 22px 38px;display:flex;flex-direction:column;gap:18px;animation:up .28s cubic-bezier(.2,.8,.2,1)">
+        <div style="width:40px;height:5px;border-radius:3px;background:rgba(255,255,255,.2);align-self:center"></div>
+        <div style="display:flex;flex-direction:column;gap:6px"><span style="font:500 14px Geist,sans-serif;color:#ff5b1f">{{ L.name }}</span><span style="font:700 32px/1.05 Geist,sans-serif;letter-spacing:-0.02em">{{ selected.name }} To Win</span><span style="font:400 14px Geist,sans-serif;color:#9a9a97">{{ selected.fixture }}</span></div>
+        <div style="font:400 14px/1.5 Geist,sans-serif;color:#c9c9c6;text-wrap:pretty">{{ sheetNote }} You can change your pick until the deadline.</div>
+        <div style="display:grid;grid-template-columns:1fr 2fr;gap:10px">
+          <button onClick="{{ closeSheet }}" style="height:56px;border-radius:18px;border:1px solid rgba(255,255,255,.14);background:transparent;color:#f5f5f4;font:600 15px Geist,sans-serif;cursor:pointer">Back</button>
+          <button onClick="{{ confirmPick }}" style="height:56px;border-radius:18px;border:0;background:#ff5b1f;color:#fff;font:600 16px Geist,sans-serif;cursor:pointer" style-hover="background:#ff6d36">Lock In Pick</button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ hasPush }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;top:56px;left:12px;right:12px;z-index:41;border-radius:24px;background:rgba(44,44,44,.92);backdrop-filter:blur(20px);padding:12px 14px;display:flex;gap:12px;box-shadow:0 14px 40px rgba(0,0,0,.5);animation:rise .25s">
+      <div style="width:38px;height:38px;border-radius:10px;background:#111;border:1px solid #333;display:flex;align-items:center;justify-content:center;flex:none"><div style="width:14px;height:14px;border-radius:7px;border:2.5px solid #ff5b1f"></div></div>
+      <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px">
+        <div style="display:flex;justify-content:space-between;font:400 12px Geist,sans-serif;color:#a3a3a0"><span>LMS · {{ push.league }}</span><span>now</span></div>
+        <span style="font:600 14.5px Geist,sans-serif;color:#f5f5f4">{{ push.title }}</span>
+        <span style="font:400 13.5px/1.4 Geist,sans-serif;color:#d6d6d3">{{ push.body }}</span>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ toast }}" hint-placeholder-val="{{ false }}">
+    <div style="position:absolute;top:58px;left:18px;right:18px;z-index:40;border-radius:18px;background:#f5f5f4;color:#111;padding:14px 18px;font:500 14px/1.4 Geist,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:rise .2s">{{ toastText }}</div>
+  </sc-if>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;preview&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;Welcome&quot;,&quot;Home&quot;,&quot;Enter game&quot;,&quot;Multi-life table&quot;,&quot;Classic table&quot;,&quot;Penalty wheel&quot;,&quot;League chat&quot;,&quot;Darts cup&quot;],&quot;default&quot;:&quot;Darts cup&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Demo&quot;},&quot;deadline&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;Before deadline&quot;,&quot;After deadline&quot;],&quot;default&quot;:&quot;After deadline&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Demo&quot;},&quot;darts&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;Entries open&quot;,&quot;In progress&quot;],&quot;default&quot;:&quot;Entries open&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Demo&quot;}}">
+const FIX=[['Arsenal','Brentford','Sat 12:30','1.45','6.80'],['Aston Villa','Brighton','Sat 15:00','2.10','3.40'],['Bournemouth','Chelsea','Sat 15:00','3.60','2.00'],['Crystal Palace','Fulham','Sat 15:00','2.30','3.10'],['Everton',"Nott'm Forest",'Sat 15:00','2.60','2.80'],['Liverpool','West Ham','Sat 17:30','1.40','7.50'],['Man City','Sunderland','Sun 14:00','1.25','11.0'],['Newcastle','Wolves','Sun 14:00','1.70','4.80'],['Man Utd','Leeds','Sun 16:30','1.95','3.90'],['Spurs','Burnley','Mon 20:00','1.60','5.50']];
+const FORM={'Arsenal':['W','W','D','W','W',1],'Brentford':['L','D','L','W','L',15],'Aston Villa':['W','L','W','W','D',5],'Brighton':['D','W','L','D','W',9],'Bournemouth':['L','W','D','L','W',11],'Chelsea':['W','D','W','D','W',3],'Crystal Palace':['D','D','W','L','D',10],'Fulham':['L','W','L','D','L',14],'Everton':['W','L','L','D','W',13],"Nott'm Forest":['D','W','D','L','L',12],'Liverpool':['W','W','L','W','W',2],'West Ham':['L','L','D','L','W',17],'Man City':['W','W','W','D','W',4],'Sunderland':['L','D','L','L','D',18],'Newcastle':['L','W','W','D','L',7],'Wolves':['W','L','L','W','D',16],'Man Utd':['D','W','W','L','W',6],'Leeds':['L','L','W','D','L',19],'Spurs':['W','D','L','W','D',8],'Burnley':['L','L','D','L','L',20]};
+const ord=n=>n+(n%100>10&&n%100<14?'th':({1:'st',2:'nd',3:'rd'}[n%10]||'th'));
+const USED=['Man City','Arsenal','Liverpool','Chelsea','Newcastle','Aston Villa'];
+const ini=n=>n.replace(/[^A-Za-z ]/g,'').split(' ').filter(Boolean).map(x=>x[0]).join('').slice(0,2).toUpperCase()||'?';
+const icons=(lives,lost)=>'⚽'.repeat(Math.max(0,lives-lost))+'☠️'.repeat(lost);
+const alive=(n,t)=>({name:n,lost:0,note:'Last pick '+t});
+const out=(n,note,lost=1)=>({name:n,lost,note});
+const DIR={
+  OFF1CE:{name:'The Office LMS',format:'Classic',adminName:'Priya S',fee:10,lives:1,pot:'Rollover',round:'Round 7 · GW14',started:true,meNote:'Survived 6 rounds',meLost:0,
+    roster:[alive('Priya S','Brighton'),alive('Dan O','Man Utd'),alive('Kofi A','Brentford'),alive('Sophie L','Crystal Palace'),alive('Tom R','Fulham'),alive('Hannah W','Everton'),alive('Marcus B','Brighton'),alive('Ella F','Bournemouth'),
+      out('Ben K','Out GW13 · Newcastle lost'),out('Greg H','Out GW13 · Newcastle lost'),out('Aisha N','Out GW13 · Newcastle lost'),out('Rob C','Out GW13 · Chelsea drew'),out('Olu B','Out GW13 · Newcastle lost'),out('Lucy P','Out GW12 · Spurs lost'),out('Sam D','Out GW12 · Spurs lost'),out('Nina T','Out GW11 · Spurs drew'),out('Chris J','Out GW11 · Man Utd lost'),out('Maya R','Out GW10 · Chelsea drew'),out('Jack W','Out GW10 · Everton lost'),out('Zara K','Out GW9 · Fulham drew'),out('Leo M','Out GW9 · Wolves lost'),out('Ruth A','Out GW8 · Brighton lost'),out('Femi O','Out GW8 · Leeds drew')]},
+  LIVES3:{name:'Moss Family Survivor',format:'Multi-life',adminName:'Dad',fee:5,lives:3,pot:'Split',round:'Round 9 · GW14',started:true,meNote:'Lost a life GW10 · Chelsea drew',meLost:1,meUsed:['Man City','Arsenal','Chelsea','Liverpool','Newcastle','Aston Villa'],
+    roster:[{name:'Dad',lost:0,note:'Never dropped a life'},{name:'Uncle Pete',lost:0,note:'Never dropped a life'},{name:'Mum',lost:1,note:'Lost a life GW12 · Spurs lost'},{name:'Auntie Sue',lost:1,note:'Lost a life GW9 · Fulham drew'},{name:'Ryan',lost:1,note:'Lost a life GW13 · Newcastle lost'},{name:'Cousin Amy',lost:1,note:'Lost a life GW11 · Everton drew'},{name:'Gran',lost:2,note:'Last life · lost one GW13'},{name:'Chloe',lost:2,note:'Last life · lost one GW11'},{name:'Uncle Raj',lost:2,note:'Last life · lost one GW12'},
+      out('Ollie','Out GW13 · Newcastle lost',3),out('Megan','Out GW12 · Spurs lost',3),out('Grandad','Out GW11 · Man Utd lost',3),out('Lily','Out GW10 · Chelsea drew',3)]},
+  CUPF26:{name:'Five-a-side Cup',format:'Cup',adminName:'Kofi A',fee:20,lives:1,pot:'Split',round:'Semi-finals · GW14',started:true,meNote:'Semi-final vs Tom R',meLost:0,
+    roster:[{name:'Tom R',lost:0,note:'Semi-final vs you'},{name:'Kofi A',lost:0,note:'Semi-final vs Hannah W'},{name:'Hannah W',lost:0,note:'Semi-final vs Kofi A'},
+      out('Dan O','Out in quarter-final'),out('Marcus B','Out in quarter-final'),out('Ella F','Out in quarter-final'),out('Sophie L','Out in quarter-final'),out('Ben K','Out in round 1'),out('Greg H','Out in round 1'),out('Aisha N','Out in round 1'),out('Rob C','Out in round 1'),out('Olu B','Out in round 1'),out('Lucy P','Out in round 1'),out('Sam D','Out in round 1'),out('Nina T','Out in round 1'),out('Chris J','Out in round 1')]}
+};
+DIR.OFF1CE.roster.forEach(r=>{if(r.name==='Hannah W'||r.name==='Ella F')r.missed=true;});
+DIR.OFF1CE.cases=[{name:'Hannah W',reason:'Missed GW14 pick'},{name:'Ella F',reason:'Missed GW14 pick'},{name:'Callum P',reason:'Joined late',late:true}];
+const WHEEL=['Lose a life','Random pick','Bottom club pick','£5 fine','No action'];
+const M=(who,text)=>({who,text});const SY=text=>({sys:true,text});
+const CHAT={OFF1CE:{14:[SY('GW14 picks are open. Deadline Saturday 11:00.'),M('Dan O',"Spurs at home to Burnley on Monday. That's a banker."),M('Priya S','Nothing is a banker with Spurs.'),M('Kofi A',"Going Man City. Can't see Sunderland getting anything."),M('Sophie L',"9 left and £240 in the pot. It's getting tense."),M('Tom R',"Hannah and Ella still haven't picked. Wheel incoming?")],
+  13:[SY('GW13 results are in. 5 players knocked out.'),M('Ben K','Newcastle at home to Wolves. Never again.'),M('Greg H','Four of us on Newcastle. Brutal.'),M('Rob C','Chelsea 0–0. Gutted.'),{wheel:true,kicker:'Wheel spin announced',title:'Ella F is facing the wheel',text:'Ella F missed their GW13 pick. Possible outcomes: lose a life, random pick, bottom club pick, £5 fine or no action.'},{wheel:true,kicker:'Wheel result',title:'Ella F: Random pick',text:'Ella F is given Bournemouth for GW13.'},M('Ella F','Bournemouth? Thanks, wheel.'),M('Priya S','Commiserations all. 9 still standing.')],
+  12:[SY('GW12 results are in. 2 players knocked out.'),M('Lucy P','Spurs. Of course it was Spurs.')]},
+ LIVES3:{14:[SY('GW14 picks are open. Deadline Saturday 11:00.'),M('Mum','Has everyone picked? Gran needs help with the app.'),M('Dad','Done mine.'),M('Gran','Chloe sorted mine for me, thank you love.'),M('Uncle Pete','Two lives still. Feeling smug.')],
+  13:[SY('GW13 results are in. Ollie is out, Gran and Ryan lose a life.'),M('Ollie','Newcastle let me down.'),M('Auntie Sue','Next year Ollie.')]},
+ CUPF26:{14:[SY('Semi-finals: Jamie Moss v Tom R, Kofi A v Hannah W.'),M('Kofi A','May the best pick win Hannah.'),M('Hannah W','Bring it.'),M('Tom R','Jamie, hope you like losing.')],
+  13:[SY('Quarter-finals complete. 4 players through.')]}};
+const D_ENTRANTS=['Priya S','Dan O','Kofi A','Sophie L','Tom R','Hannah W','Ben K','Greg H','Rob C','Lucy P','Olu B'];
+const D_RULES=["You're drawn head-to-head against another entrant each round.","Each round, pick one darter playing that round. You can't use the same darter twice.","If your darter wins and your opponent's doesn't, you go through. Both win or both lose: the bigger margin in sets goes through.","Lose a tie and you're out of the cup. Your main LMS game isn't affected."];
+const D_SCHED=[['Last 16','PDC Round 1','11–19 Dec'],['Quarter-finals','PDC Round 2','20–23 Dec'],['Semi-finals','PDC Round 3','27–29 Dec'],['Final','PDC Round 4','29–30 Dec']];
+const D_MATCH=[['Luke Littler','Ricardo Pietreczko','Sat 20 Dec · Evening'],['Luke Humphries','Martin Schindler','Sat 20 Dec · Evening'],['Michael van Gerwen','Ryan Joyce','Sun 21 Dec · Afternoon'],['Gerwyn Price','Mike De Decker','Sun 21 Dec · Evening'],['Stephen Bunting','Ross Smith','Mon 22 Dec · Afternoon'],['Josh Rock','Kevin Doets','Mon 22 Dec · Evening'],['Gary Anderson','Dirk van Duijvenbode','Tue 23 Dec · Afternoon'],['Jonny Clayton','Damon Heta','Tue 23 Dec · Evening']];
+const D_TIES={R16:[['You','Ben K','Noppert won 3–1 · Cross lost 2–3',0],['Tom R','Lucy P','Littler won 3–0 · Humphries won 3–1',0],['Priya S','Rob C','Price won 3–2 · Smith lost 1–3',0],['Kofi A','Sam D','Bunting won 3–0 · Aspinall lost 0–3',0],['Dan O','Greg H','Clayton won 3–1 · Chisnall won 3–2',0],['Sophie L','Aisha N','Heta lost 2–3 · Dobey lost 0–3',0],['Hannah W','Nina T','Rock won 3–0 · Anderson won 3–1',0],['Marcus B','Olu B','Van Gerwen won 3–1 · Wright lost 2–3',0]],
+  QF:[['You','Tom R','In play · picks hidden until 20 Dec',-1],['Priya S','Kofi A','In play · picks hidden until 20 Dec',-1],['Dan O','Sophie L','In play · picks hidden until 20 Dec',-1],['Hannah W','Marcus B','In play · picks hidden until 20 Dec',-1]],
+  SF:[['Winner QF1','Winner QF2','27–29 Dec',-1],['Winner QF3','Winner QF4','27–29 Dec',-1]],F:[['Winner SF1','Winner SF2','29–30 Dec',-1]]};
+const FORMATS=[['Classic',"One life. Win to survive; a draw or loss and you're out."],['Multi-life','Start with extra lives. A draw or loss costs one.'],['Cup','Head-to-head knockout ties every gameweek.']];
+const fmt=ms=>{const s=Math.max(0,Math.floor(ms/1000));const d=Math.floor(s/86400),h=Math.floor(s%86400/3600),m=Math.floor(s%3600/60),x=s%60;return `${d}d ${String(h).padStart(2,'0')}h ${String(m).padStart(2,'0')}m ${String(x).padStart(2,'0')}s`;};
+const genCode=()=>{const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=c[Math.floor(Math.random()*c.length)];return s;};
+const GWR={8:{w:['Man City','Arsenal','Liverpool','Chelsea','Spurs'],f:[['Brighton','L'],['Leeds','D']]},9:{w:['Arsenal','Man City','Newcastle','Aston Villa','Liverpool'],f:[['Fulham','D'],['Wolves','L']]},10:{w:['Liverpool','Man City','Arsenal','Spurs','Man Utd'],f:[['Chelsea','D'],['Everton','L']]},11:{w:['Chelsea','Newcastle','Arsenal','Liverpool','Brighton'],f:[['Spurs','D'],['Man Utd','L'],['Everton','D']]},12:{w:['Newcastle','Chelsea','Aston Villa','Man Utd','Brighton'],f:[['Spurs','L']]},13:{w:['Aston Villa','Brighton','Man Utd','Brentford','Crystal Palace','Fulham','Everton','Bournemouth'],f:[['Newcastle','L'],['Chelsea','D']]}};
+const GW14=['Man City','Liverpool','Arsenal','Brighton','Man Utd','Spurs','Crystal Palace','Brentford','Everton','Aston Villa'];
+const hsh=str=>[...str].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,7);
+const RMAP={};Object.entries(GWR).forEach(([g,o])=>{RMAP[g]={};o.w.forEach(t=>RMAP[g][t]='W');o.f.forEach(([t,r])=>RMAP[g][t]=r);});
+const pickHistory=(r,lives,meUsed)=>{
+  const m=(r.note||'').match(/GW(\d+)(?: · ([A-Za-z' ]+?) (lost|drew))?/);
+  const lp=(r.note||'').match(/^Last pick (.+)$/);
+  const lastLoss=r.lost>0?(m?+m[1]:13):null,losses=new Set();
+  if(lastLoss)for(let i=0;i<r.lost;i++)losses.add(lastLoss-2*i);
+  const out=r.lost>=lives,used=new Set(),res={};
+  for(let gw=8;gw<=13;gw++){if(out&&gw>lastLoss)break;
+    let team,rs;
+    if(r.isMe){team=(meUsed||USED)[gw-8];rs='W';}
+    else if(losses.has(gw)){if(gw===lastLoss&&m&&m[2]){team=m[2];rs=m[3]==='drew'?'D':'L';}else{const f=GWR[gw].f,x=f[hsh(r.name)%f.length];team=x[0];rs=x[1];}}
+    else if(gw===13&&lp){team=lp[1];rs='W';}
+    else{const w=GWR[gw].w;let i=hsh(r.name+gw)%w.length,k=0;while(used.has(w[i])&&k<w.length){i=(i+1)%w.length;k++;}team=w[i];rs='W';}
+    rs=(RMAP[gw]&&RMAP[gw][team])||rs;used.add(team);res[gw]={team,res:rs};}
+  if(!out){let i=hsh(r.name+'14')%GW14.length,k=0;while(used.has(GW14[i])&&k<GW14.length){i=(i+1)%GW14.length;k++;}res[14]={team:GW14[i],res:'TBC'};}
+  return res;};
+const P0={num:'',exp:'',cvc:'',zip:'',processing:false,done:false,ref:''};
+const gbp=n=>'£'+(Number.isInteger(n)?n:n.toFixed(2));
+const procFee=f=>Math.round((f*0.015+0.2)*100)/100;
+const C0={step:1,name:'',format:'Classic',lives:3,fee:10,pot:'Rollover',start:'GW15',code:''};
+class Component extends DCLogic {
+  goPay(code,payFor=null){this.setState({active:code,pay:{...P0},payFor});this.go('pay');}
+  setP(p){this.setState(s=>({pay:{...s.pay,...p}}));}
+  toBottom(){setTimeout(()=>{const el=document.querySelector('[data-scroll="main"]');if(el)el.scrollTop=el.scrollHeight;},60);}
+  componentDidUpdate(pp){if(pp&&pp.preview!==this.props.preview)this.applyPreview();const st=this.state,k=st.screen+'|'+st.chatGw;if(st.screen==='chat'&&this._ck!==k)this.toBottom();this._ck=k;}
+  chatOf(code,gw,st=this.state){return st.chats[code+':'+gw]??((CHAT[code]||{})[gw]||[]);}
+  postChat(code,gw,msg){this.setState(st=>({chats:{...st.chats,[code+':'+gw]:[...this.chatOf(code,gw,st),msg]}}),()=>this.toBottom());}
+  state={dEntered:false,dPick:null,dSel:null,dRound:'QF',payFor:null,chats:{},chatGw:14,draft:'',push:null,wheel:{rot:0,spinning:false,result:null,sel:0},pay:{...P0},screen:'welcome',prev:'welcome',me:null,nameVal:'',codeVal:'',leagues:[],active:null,picks:{},selected:null,sheet:false,toast:null,now:Date.now(),c:{...C0}};
+  deadline=Date.now()+(((1*24+4)*60+22)*60+9)*1000;
+  componentDidMount(){this.iv=setInterval(()=>this.setState({now:Date.now()}),1000);this.applyPreview();}
+  applyPreview(){const p=this.props.preview??'Darts cup';
+    if(p==='Welcome')return this.setState({screen:'welcome',me:null,leagues:[],active:null,picks:{}});
+    const mk=k=>({...DIR[k],code:k,admin:k==='OFF1CE',paid:true,log:[],fines:0,cases:DIR[k].cases||[],players:DIR[k].roster.length+1});
+    const ls=[mk('LIVES3'),mk('OFF1CE'),mk('CUPF26')];if(p==='Enter game')ls[1].paid=false;
+    this.setState({me:'Jamie Moss',leagues:ls,active:p==='Multi-life table'?'LIVES3':'OFF1CE',screen:p==='Home'?'home':p==='Enter game'?'pay':p==='Penalty wheel'?'wheel':p==='League chat'?'chat':p==='Darts cup'?'darts':'table',pay:{...P0},picks:{},selected:null,sheet:false});if(p==='League chat')this.toBottom();}
+  componentWillUnmount(){clearInterval(this.iv);clearTimeout(this.tt);}
+  sendPush(p){this.setState({push:p});clearTimeout(this.pt);this.pt=setTimeout(()=>this.setState({push:null}),4200);}
+  flash(t){this.setState({toast:t});clearTimeout(this.tt);this.tt=setTimeout(()=>this.setState({toast:null}),2400);}
+  go(screen){this.setState(s=>({screen,prev:s.screen,selected:screen==='pick'?(s.picks[s.active]||null):null,sheet:false}));}
+  setC(p){this.setState(s=>({c:{...s.c,...p}}));}
+  copy(code){try{navigator.clipboard&&navigator.clipboard.writeText(code);}catch(e){}this.flash(`Code ${code} copied`);}
+  renderVals(){
+    const s=this.state,c=s.c,me=s.me;
+    const L=s.leagues.find(l=>l.code===s.active)||{};
+    const scr=s.screen;
+    const tab=(k,label,radius)=>({label,radius,active:scr===k,bg:scr===k?'#ff5b1f':'transparent',fg:scr===k?'#fff':'#9a9a97',pad:scr===k?'20px':'0',onClick:()=>this.go(k)});
+    // home
+    const needPick=s.leagues.filter(l=>l.started&&!s.picks[l.code]).length;
+    const leagueCards=s.leagues.map(l=>{const p=s.picks[l.code];return {name:l.name,format:l.format,admin:l.admin,
+      icons:l.started?icons(l.lives,l.meLost):'',status:l.fee&&!l.paid?`Entry unpaid · ${gbp(l.fee)}`:!l.started?`${l.players===1?'1 player':l.players+' players'} · starts ${l.start}`:p?`Picked ${p.name}`:'Pick needed',
+      statusColor:l.fee&&!l.paid?'#ff5b1f':!l.started?'#8d8d8a':p?'#c9c9c6':'#ff5b1f',pot:l.fee?`£${l.fee*l.players}`:'Free',players:l.started?`${l.players} players`:'Entries open',
+      open:()=>{this.setState({active:l.code});this.go('table');}};});
+    // join
+    const code=s.codeVal,hit=code.length===6?DIR[code]:null,already=hit&&s.leagues.some(l=>l.code===code);
+    const joinOk=hit&&!already&&(me||s.nameVal.trim());
+    // pick
+    const pk=s.picks[s.active];
+    const fixtures=FIX.map(([h,a,time,ho,ao])=>{const fx=`${h} v ${a} · ${time}`;
+      const side=(n,home)=>{const used=USED.includes(n),sel=s.selected&&s.selected.name===n,locked=pk&&pk.name===n;
+        return {name:n,used,sub:used?'Already used':locked?'Your pick':home?'Home':'Away',subColor:sel||locked?'#ff7a47':'#8d8d8a',
+          bg:sel?'rgba(255,91,31,.1)':'#222',border:sel?'#ff5b1f':locked?'rgba(255,91,31,.4)':'transparent',cursor:used?'not-allowed':'pointer',op:used?0.35:1,
+          onClick:()=>!used&&this.setState({selected:sel?null:{name:n,fixture:fx}})};};
+      return {time,ho,ao,sides:[side(h,true),side(a,false)]};});
+    // table
+    const rows=L.code?[{name:(me||'You')+' (you)',lost:L.meLost||0,note:L.meNote,isMe:true},...(L.roster||[])]:[];
+    const lives=L.lives||1;
+    const mapRow=r=>({name:r.name,initials:ini(r.name),note:r.note,icons:icons(lives,Math.min(r.lost,lives)),avBg:r.isMe?'#ff5b1f':'#262626',avFg:r.isMe?'#fff':'#c9c9c6'});
+    const aliveRows=rows.filter(r=>r.lost<lives).map(mapRow),outRows=rows.filter(r=>r.lost>=lives).map(mapRow);
+    const switcher=s.leagues.map(l=>({label:l.name,onClick:()=>this.setState({active:l.code,selected:s.picks[l.code]||null}),bg:l.code===s.active?'#f5f5f4':'transparent',fg:l.code===s.active?'#111':'#c9c9c6',border:l.code===s.active?'#f5f5f4':'#2a2a2a'}));
+    const rules=L.code?[['Game type',L.format],['Lives',lives===1?'One':`${lives} each`],['Entry',L.fee?`£${L.fee}`:'Free'],
+      L.format==='Cup'?['Tied results','Replay next gameweek']:['If everyone goes out',L.pot==='Rollover'?'Pot rolls over':'Pot is split'],['Admin',L.admin?`${me} (you)`:L.adminName]].map(([k,v])=>({k,v})):[];
+    // create
+    const step=c.step;
+    const ruleGroups=[];
+    const grp=(label,key,opts,note)=>ruleGroups.push({label,note,opts:opts.map(([v,l])=>({label:l,bg:c[key]===v?'#ff5b1f':'transparent',fg:c[key]===v?'#fff':'#c9c9c6',onClick:()=>this.setC({[key]:v})}))});
+    if(c.format==='Multi-life')grp('Lives per player','lives',[[2,'2'],[3,'3'],[5,'5']],'A draw or loss costs a life. Lose them all and you\u2019re out.');
+    grp('Entry fee','fee',[[0,'Free'],[5,'£5'],[10,'£10'],[20,'£20']],'Collected by you as admin. The pot grows with every player.');
+    if(c.format!=='Cup')grp('If everyone goes out in the same round','pot',[['Rollover','Rollover'],['Split','Split pot']],c.pot==='Rollover'?'The pot carries into a new game and everyone starts again.':'The pot is shared between the players knocked out last.');
+    grp('Starts','start',[['GW15','GW15'],['GW16','GW16'],['GW17','GW17']],'Players can join with your code until the first deadline.');
+    const s1ok=c.name.trim()&&(me||s.nameVal.trim());
+    const createNext=()=>{
+      if(step===1&&s1ok)this.setC({step:2});
+      else if(step===2){const code=genCode(),myName=me||s.nameVal.trim();
+        const lg={code,name:c.name.trim(),format:c.format,adminName:myName,fee:c.fee,lives:c.format==='Multi-life'?c.lives:1,pot:c.pot,start:c.start,round:`Entries open · starts ${c.start}`,started:false,meNote:'Admin',meLost:0,roster:[],players:1,admin:true,paid:!c.fee};
+        this.setState(st=>({me:myName,leagues:[...st.leagues,lg],active:code,c:{...st.c,step:3,code}}));}
+      else if(step===3){this.setState({c:{...C0}});this.go('table');}
+    };
+    const cl=s.leagues.find(l=>l.code===c.code);
+    const passed=(this.props.deadline??'After deadline')==='After deadline'||s.now>=this.deadline;
+    const gwSel=s.gwSel||14;
+    const gwChips=[14,13,12,11,10,9,8].map(g=>({label:'GW'+g,live:g===14,onClick:()=>this.setState({gwSel:g}),bg:g===gwSel?'#f5f5f4':'transparent',fg:g===gwSel?'#111':'#c9c9c6',border:g===gwSel?'#f5f5f4':'#2a2a2a'}));
+    const myPick=s.picks[s.active];
+    const gwRows=[],tally={};
+    rows.forEach(r=>{let hst;if(gwSel===14&&r.assigned)hst={team:r.assigned,res:'TBC'};else if(gwSel===14&&r.missed&&r.lost<lives)hst={team:'No pick',res:'–'};else if(r.late)hst=null;else hst=pickHistory(r,lives,L.meUsed)[gwSel];if(!hst)return;
+      let team=hst.team,res=hst.res;if(r.isMe&&gwSel===14){team=myPick?myPick.name:'No pick';}
+      gwRows.push({name:r.name,initials:ini(r.name),team,res:res==='TBC'?'TBC':res,avBg:r.isMe?'#ff5b1f':'#262626',avFg:r.isMe?'#fff':'#c9c9c6',
+        resBg:res==='W'?'#ff5b1f':res==='D'?'#3a3a3a':'transparent',resBorder:res==='L'?'#3a3a3a':'transparent',resFg:res==='W'?'#fff':res==='D'?'#e6e6e3':'#8d8d8a'});
+      if(team!=='No pick'){tally[team]=tally[team]||{n:0,res};tally[team].n++;}});
+    const mx=Math.max(1,...Object.values(tally).map(t=>t.n));
+    const teamSummary=Object.entries(tally).sort((a,b)=>b[1].n-a[1].n).map(([team,t])=>({team,count:String(t.n),w:Math.round(t.n/mx*100)+'%',bar:t.res==='W'||t.res==='TBC'?'#ff5b1f':t.res==='D'?'#5a5a55':'#3a3a3a'}));
+    const gwHidden=gwSel===14&&!passed;
+    const W=s.wheel,cases=L.cases||[],cur=cases[Math.min(W.sel,cases.length-1)];
+    const wheelVals={isWheel:scr==='wheel',hasCases:cases.length>0,noCases:!cases.length,adminHasCases:!!(L.admin&&cases.length),
+      caseCount:cases.length===1?'1 decision waiting':cases.length+' decisions waiting',goWheel:()=>{this.setState({wheel:{...W,result:null,sel:0}});this.go('wheel');},
+      wheelCases:cases.map((cs,i)=>{const on=cur===cs;return {name:cs.name,reason:cs.reason,disabled:W.spinning||!!W.result,border:on?'#ff5b1f':'#262626',bg:on?'rgba(255,91,31,.06)':'#1a1a1a',ring:on?'#ff5b1f':'#444',dot:on?'#ff5b1f':'transparent',onClick:()=>this.setState({wheel:{...W,sel:i}})};}),
+      wheelRot:W.rot+'deg',wheelHasResult:!!W.result,wheelNoResult:!W.result,wheelResult:W.result||{},
+      needNotify:!!cur&&!cur.notified,curNotified:!!(cur&&cur.notified),notifyCount:'Sent to '+((L.players||1)-1)+' players',
+      notifyBefore:cur?(cur.late?cur.name+' joined late for GW14.':cur.name+' missed their GW14 pick.')+' The admin is about to spin the penalty wheel. Result to follow.':'',
+      notifyLeague:()=>{const cs=cur;this.setState(st=>({leagues:st.leagues.map(l=>l.code!==st.active?l:{...l,cases:l.cases.map(x=>x===cs?{...x,notified:true}:x)})}));this.postChat(s.active,14,{wheel:true,kicker:'Wheel spin announced',title:cs.name+' is facing the wheel',text:(cs.late?cs.name+' joined late for GW14.':cs.name+' missed their GW14 pick.')+' Possible outcomes: lose a life, random pick, bottom club pick, £5 fine or no action.'});this.sendPush({league:L.name,title:'Wheel spin coming for '+cs.name,body:(cs.late?cs.name+' joined late.':cs.name+' missed their GW14 pick.')+' The admin is spinning the wheel now.'});},
+      spinDisabled:W.spinning||!cur||!cur.notified,spinBg:W.spinning||!cur||!cur.notified?'#222':'#ff5b1f',spinFg:W.spinning||!cur||!cur.notified?'#77776f':'#fff',spinLabel:W.spinning?'Spinning…':!cur?'Spin':!cur.notified?'Notify the league to spin':'Spin for '+cur.name,
+      spin:()=>{if(W.spinning||!cur)return;const i=Math.floor(Math.random()*5),center=i*72+36+(Math.random()*40-20);
+        const target=(360-center+360)%360,rot=W.rot+1800+((target-W.rot%360)+360)%360;
+        this.setState({wheel:{...W,rot,spinning:true}});
+        setTimeout(()=>{const r=(L.roster||[]).find(x=>x.name===cur.name)||{lost:0},left=lives-r.lost-1;
+          const opts=FIX.flat().filter(t=>typeof t==='string'&&isNaN(t[0])&&!t.includes(':')&&!USED.includes(t)&&t!=='Burnley');
+          const team=i===1?opts[Math.floor(Math.random()*opts.length)]:i===2?'Burnley':null;
+          const detail=[left<=0?(cur.late?cur.name+' joins with no lives left and is out.':cur.name+' is knocked out.'):cur.name+' drops to '+left+(left===1?' life.':' lives.'),
+            cur.name+' is given '+team+' for GW14.',cur.name+' is given Burnley, bottom of the league, for GW14.',cur.name+' pays £5 into the pot and keeps their place.','No penalty for '+cur.name+'.'][i];
+          this.setState(st=>({wheel:{...st.wheel,spinning:false,result:{i,label:WHEEL[i],detail,team}}}));},4300);},
+      applyWheel:()=>{const res=W.result,cs=cur;this.setState(st=>({wheel:{...st.wheel,result:null,sel:0},leagues:st.leagues.map(l=>{if(l.code!==st.active)return l;
+          let roster=[...l.roster],players=l.players,fines=l.fines||0;
+          if(!roster.some(x=>x.name===cs.name)){roster.push({name:cs.name,lost:0,note:'Late entry GW14',late:true});players++;}
+          roster=roster.map(x=>{if(x.name!==cs.name)return x;const y={...x,missed:false};
+            if(res.i===0){y.lost=x.lost+1;y.note='Wheel: lost a life GW14';}else if(res.i<3){y.assigned=res.team;y.note='Wheel pick: '+res.team;}else if(res.i===3){y.note='Wheel: £5 fine';}else{y.note='Wheel: no action';}return y;});
+          if(res.i===3)fines+=5;
+          return {...l,roster,players,fines,cases:l.cases.filter(x=>x!==cs),log:[{name:cs.name,reason:cs.reason,label:res.label,detail:res.detail},...(l.log||[])]};})}));
+        this.postChat(s.active,14,{wheel:true,kicker:'Wheel result',title:cs.name+': '+res.label,text:res.detail});this.sendPush({league:L.name,title:'Wheel result: '+res.label,body:res.detail});},
+      hasWheelLog:!!((L.log&&L.log.length)||cases.some(x=>x.notified)),wheelLog:[...cases.filter(x=>x.notified).map(x=>({name:x.name,reason:x.reason,label:'Spin pending',detail:'League notified'})),...(L.log||[])],
+      hasPush:!!s.push,push:s.push||{}};
+    const isD=s.payFor==='darts',py=s.pay,fee=isD?5:(L.fee||0),pf=procFee(fee),tot=Math.round((fee+pf)*100)/100;
+    const digits=py.num.replace(/\D/g,'');
+    const payOk=digits.length===16&&py.exp.replace(/\D/g,'').length===4&&py.cvc.length>=3&&py.zip.trim().length>=5&&!py.processing;
+    const payVals={isPay:scr==='pay',payNotDone:!py.done,payDone:py.done,payFee:gbp(fee),payProc:gbp(pf),payTotal:gbp(tot),
+      cardNum:py.num,cardExp:py.exp,cardCvc:py.cvc,cardZip:py.zip,
+      onNum:e=>this.setP({num:e.target.value.replace(/\D/g,'').slice(0,16).replace(/(.{4})(?=.)/g,'$1 ')}),
+      onExp:e=>{const d=e.target.value.replace(/\D/g,'').slice(0,4);this.setP({exp:d.length>2?d.slice(0,2)+' / '+d.slice(2):d});},
+      onCvc:e=>this.setP({cvc:e.target.value.replace(/\D/g,'').slice(0,4)}),onZip:e=>this.setP({zip:e.target.value.toUpperCase().slice(0,8)}),
+      fillTest:()=>this.setP({num:'4242 4242 4242 4242',exp:'12 / 28',cvc:'123',zip:'SW1A 1AA'}),
+      payDisabled:!payOk,payBg:payOk||py.processing?'#ff5b1f':'#222',payFg:payOk||py.processing?'#fff':'#55554f',payLabel:py.processing?'Processing…':`Pay ${gbp(tot)} & Enter`,
+      onPay:()=>{if(!payOk)return;this.setP({processing:true});setTimeout(()=>{const ref='pi_'+genCode().toLowerCase()+genCode().toLowerCase();
+        this.setState(st=>st.payFor==='darts'?{pay:{...st.pay,processing:false,done:true,ref},dEntered:true}:{pay:{...st.pay,processing:false,done:true,ref},leagues:st.leagues.map(l=>l.code===st.active?{...l,paid:true}:l)});},1500);},
+      receipt:[{k:'League',v:isD?L.name+' · Darts Cup':L.name},{k:'Paid',v:gbp(tot)},{k:'Card',v:'•••• '+digits.slice(-4)},{k:'Pot now',v:isD?gbp(5*12):gbp(fee*(L.players||1))},{k:'Reference',v:py.ref}],
+      payBack:()=>this.go(isD?'darts':'table'),payTitle:isD?L.name+' · Darts Cup':L.name,payDoneB:()=>this.go(isD?'darts':'pick'),payDoneBLabel:isD?'Back to the cup':'Make your pick',goTable:()=>this.go('table'),goPickTab:()=>this.go('pick'),
+      goPayActive:()=>this.goPay(s.active),unpaid:!!(L.fee&&!L.paid),pickLocked:!passed&&!!(L.started&&L.fee&&!L.paid),canPick:!passed&&!!(L.started&&(!L.fee||L.paid)),
+      pickClosed:passed&&!!L.started,myGwPick:myPick?myPick.name:'none made',
+      gwSel:String(gwSel),gwChips,gwHidden,gwShown:!gwHidden,gwRows,teamSummary};
+    const hasLive=s.leagues.some(l=>l.started);
+    const DAYS={Sat:'Saturday',Sun:'Sunday',Mon:'Monday'};
+    const fixtureDays=Object.keys(DAYS).map(k=>({day:DAYS[k],items:FIX.filter(f=>f[2].startsWith(k)).map(([h,a,time])=>({time:time.slice(4),venue:`${h} home`,
+      teams:[h,a].map(n=>({name:n,pos:ord(FORM[n][5]),used:hasLive&&USED.includes(n),form:FORM[n].slice(0,5).map(r=>({r,bg:r==='W'?'#ff5b1f':r==='D'?'#3a3a3a':'transparent',border:r==='L'?'#3a3a3a':'transparent',fg:r==='W'?'#fff':r==='D'?'#e6e6e3':'#8d8d8a'}))}))}))}));
+    const cg=s.chatGw,rawMsgs=L.code?this.chatOf(L.code,cg):[];
+    const messages=rawMsgs.map((m,i)=>{const mine=m.who==='__me',prev=rawMsgs[i-1],cont=prev&&!prev.sys&&!prev.wheel&&prev.who===m.who;
+      return {sys:!!m.sys,wheel:!!m.wheel,user:!m.sys&&!m.wheel,kicker:m.kicker,title:m.title,text:m.text,who:m.who,showName:!m.sys&&!m.wheel&&!mine&&!cont,align:m.sys||m.wheel?'center':mine?'flex-end':'flex-start',gap:cont?'0px':'8px',
+        bg:mine?'#ff5b1f':'#222',fg:'#f5f5f4',radius:mine?'20px 20px 6px 20px':'20px 20px 20px 6px'};});
+    const g14=L.code?this.chatOf(L.code,14).filter(m=>!m.sys&&!m.wheel):[],lastM=g14[g14.length-1];
+    const send=()=>{const t=s.draft.trim();if(!t)return;this.postChat(L.code,cg,{who:'__me',text:t});this.setState({draft:''});};
+    const chatVals={isChat:scr==='chat',goChat:()=>{this.setState({chatGw:14});this.go('chat');this.toBottom();},chatGw:String(cg),chatMembers:L.players+' players',
+      chatChips:[14,13,12,11,10,9,8].map(g=>({label:'GW'+g,onClick:()=>{this.setState({chatGw:g});this.toBottom();},bg:g===cg?'#f5f5f4':'transparent',fg:g===cg?'#111':'#c9c9c6',border:g===cg?'#f5f5f4':'#2a2a2a'})),
+      messages,chatPreview:lastM?(lastM.who==='__me'?'You':lastM.who.split(' ')[0])+': '+lastM.text:'No messages yet. Say hello.',chatCount:String(g14.length),
+      draft:s.draft,onDraft:e=>this.setState({draft:e.target.value}),onDraftSubmit:e=>{e.preventDefault();send();},sendMsg:send,sendBg:s.draft.trim()?'#ff5b1f':'#2a2a2a',
+      chatPlaceholder:cg===14?'Message the league':'Message GW'+cg};
+    const dMode=this.props.darts??'Entries open',dLive=dMode==='In progress',dIn=dLive||s.dEntered;
+    const dCount=dLive?16:D_ENTRANTS.length+(s.dEntered?1:0);
+    const dartsVals={isDarts:scr==='darts',hasDarts:L.code==='OFF1CE',goDarts:()=>this.go('darts'),
+      dCardStatus:dLive?'Quarter-final vs Tom R · '+(s.dPick?'Picked '+s.dPick:'Pick needed'):s.dEntered?"You're in · draw on 10 Dec":'Entries open · closes 10 Dec',
+      dOpen:!dLive,dLive,dNotEntered:!dLive&&!s.dEntered,dEntered:!dLive&&s.dEntered,dEnter:()=>this.goPay(s.active,'darts'),
+      dStats:[{value:String(dCount),label:'Entrants',color:'#ff5b1f'},{value:'£5',label:'Entry',color:'#f5f5f4'},{value:gbp(5*dCount),label:'Pot',color:'#f5f5f4'}],
+      dRules:D_RULES.map((t,i)=>({n:'0'+(i+1),t})),dSchedule:D_SCHED.map(([cup,pdc,dates])=>({cup,pdc,dates})),
+      dEntrantCount:String(dCount),dEntrants:[...(s.dEntered?[{name:'You',bg:'#ff5b1f',fg:'#fff'}]:[]),...D_ENTRANTS.map(n=>({name:n,bg:'#1f1f1f',fg:'#c9c9c6'}))],
+      dPickText:s.dPick?'Picked '+s.dPick:'No pick yet',dPickColor:s.dPick?'#ff7a47':'#8d8d8a',
+      dMatches:D_MATCH.map(([a,b,when])=>({when,sides:[a,b].map(n=>{const sel=s.dSel===n,locked=s.dPick===n;return {name:n,sub:locked?'Your pick':sel?'Selected':'To win',subColor:sel||locked?'#ff7a47':'#8d8d8a',bg:sel?'rgba(255,91,31,.1)':'#222',border:sel?'#ff5b1f':locked?'rgba(255,91,31,.4)':'transparent',onClick:()=>this.setState({dSel:sel?null:n})};})})),
+      showDartsBar:scr==='darts'&&dLive&&!!s.dSel&&s.dSel!==s.dPick,dSelName:s.dSel||'',
+      dLock:()=>{const n=s.dSel;this.setState({dPick:n,dSel:null});this.flash(n+' locked in for your quarter-final');},
+      dRoundTabs:[['R16','Last 16'],['QF','QF'],['SF','SF'],['F','Final']].map(([k,l])=>({label:l,bg:s.dRound===k?'#f5f5f4':'transparent',fg:s.dRound===k?'#111':'#c9c9c6',onClick:()=>this.setState({dRound:k})})),
+      dTies:(D_TIES[s.dRound]||[]).map(([a,b,detail,w])=>({a,b,detail:a==='You'&&s.dRound==='QF'&&s.dPick?'You picked '+s.dPick+' · Tom R pick hidden':detail,
+        aWeight:w===0?'600':'500',bWeight:w===1?'600':'500',aColor:w===1?'#77776f':a==='You'?'#ff7a47':'#f5f5f4',bColor:w===0?'#77776f':'#f5f5f4'}))};
+    const bMatch=(k,[a,b,detail,w])=>{const parts=detail.includes(' · ')&&k==='R16'?detail.split(' · '):['',''];
+      const sub=(n,i)=>k==='R16'?parts[i]:k==='QF'?(n==='You'?(s.dPick?'Picked '+s.dPick.split(' ').slice(-1)[0]:'No pick yet'):'Pick hidden'):'';
+      const row=(n,i)=>({name:n,sub:sub(n,i),weight:w===i?'600':'500',color:n==='You'?'#ff7a47':w===-1?(n.startsWith('Winner')?'#66665f':'#f5f5f4'):w===i?'#f5f5f4':'#66665f',bg:w===i?'rgba(255,91,31,.07)':'transparent'});
+      return {rows:[row(a,0),row(b,1)],border:a==='You'||b==='You'?'rgba(255,91,31,.45)':'rgba(255,255,255,.05)'};};
+    const cols=[['R16','Last 16'],['QF','Quarter-finals'],['SF','Semi-finals'],['F','Final']];
+    const dBracket=cols.map(([k,label],ci)=>{const ms=D_TIES[k].map(t=>bMatch(k,t));const pairs=[];
+      if(k==='F')pairs.push({matches:ms,conn:false});else for(let i=0;i<ms.length;i+=2)pairs.push({matches:ms.slice(i,i+2),conn:true});
+      return {label,labelColor:k==='QF'?'#ff7a47':'#8d8d8a',inLine:ci>0,pairs};});
+    dartsVals.dBracket=dBracket;
+    return {...payVals,...wheelVals,...chatVals,...dartsVals,
+      isWelcome:scr==='welcome',inApp:scr!=='welcome',isHome:scr==='home',isJoin:scr==='join',isCreate:scr==='create',isPick:scr==='pick',isTable:scr==='table',isFixtures:scr==='fixtures',fixtureDays,
+      showTabs:['home','pick','fixtures','table'].includes(scr)&&s.leagues.length>0,bottomPad:scr==='chat'||scr==='darts'?'110px':['home','pick','fixtures','table'].includes(scr)&&s.leagues.length?'130px':'40px',
+      goJoin:()=>this.setState({codeVal:''},()=>this.go('join')),goCreate:()=>this.setState({c:{...C0}},()=>this.go('create')),
+      back:()=>this.go(me?'home':'welcome'),
+      myInitials:ini(me||'You'),myFirst:(me||'').split(' ')[0],
+      heroA:!s.leagues.length?'Join Your':needPick?'Picks Needed':'All Picks',heroB:!s.leagues.length?'First League':needPick?`In ${needPick} League${needPick>1?'s':''}`:'Locked In',
+      countdown:(this.props.deadline==='After deadline'||s.now>=this.deadline)?'Deadline passed':fmt(this.deadline-s.now),leagueCount:s.leagues.length?String(s.leagues.length):'',noLeagues:!s.leagues.length,leagueCards,
+      needName:!me,nameVal:s.nameVal,onName:e=>this.setState({nameVal:e.target.value}),
+      codeVal:code,onCode:e=>this.setState({codeVal:e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6)}),
+      codeBorder:code.length<6?'#262626':hit&&!already?'#ff5b1f':'#5a2a20',
+      codeMsg:code.length<6?'':!hit?'No league found with that code. Check with your admin.':already?'You\u2019re already in this league.':'League found',
+      codeMsgColor:hit&&!already?'#ff7a47':'#e5734d',
+      demoCodes:Object.keys(DIR).map(k=>({code:k,onClick:()=>this.setState({codeVal:k})})),
+      found:!!hit&&!already,foundL:hit||{},foundFacts:hit?[{k:'Players',v:String(hit.roster.length)},{k:'Entry',v:hit.fee?`£${hit.fee}`:'Free'},{k:'Lives',v:String(hit.lives)}]:[],
+      joinDisabled:!joinOk,joinBg:joinOk?'#ff5b1f':'#222',joinFg:joinOk?'#fff':'#55554f',
+      joinAction:()=>{if(!joinOk)return;const myName=me||s.nameVal.trim();const lg={...hit,code,admin:false,paid:!hit.fee,players:hit.roster.length+1};
+        this.setState(st=>({me:myName,leagues:[...st.leagues,lg],active:code,codeVal:'',pay:{...P0}}));this.go(hit.fee?'pay':'table');this.flash(`You've joined ${hit.name}`);},
+      stepDots:[1,2,3].map(i=>({w:i===step?'22px':'6px',bg:i<=step?'#ff5b1f':'#333'})),
+      createEyebrow:`New league · Step ${step} of 3`,createT1:step===1?'Name Your':step===2?'Set The':'Invite Your',createT2:step===1?'League':step===2?'Rules':'Players',
+      step1:step===1,step2:step===2,step3:step===3,cName:c.name,onCName:e=>this.setC({name:e.target.value}),
+      formatOpts:FORMATS.map(([k,desc])=>({label:k,desc,border:c.format===k?'#ff5b1f':'#262626',bg:c.format===k?'rgba(255,91,31,.06)':'#1a1a1a',ring:c.format===k?'#ff5b1f':'#444',dot:c.format===k?'#ff5b1f':'transparent',onClick:()=>this.setC({format:k})})),
+      ruleGroups,createNext,createDisabled:step===1&&!s1ok,createBg:step===1&&!s1ok?'#222':'#ff5b1f',createFg:step===1&&!s1ok?'#55554f':'#fff',
+      createLabel:step===1?'Next':step===2?'Create League':'Go To League',
+      createBack:()=>{if(step===2)this.setC({step:1});else{this.setState({c:{...C0}});this.go(me?'home':'welcome');}},
+      cNameShown:cl?cl.name:'',newCodeChars:(c.code||'').split(''),copyNew:()=>this.copy(c.code),shareNew:()=>this.flash(`Invite ready: "Join ${cl?cl.name:'my league'} on LMS with code ${c.code}"`),
+      L:{...L,start:L.start||''},started:!!L.started,notStarted:!L.started,switcher,usedList:L.meUsed||USED,usedCount:USED.length,fixtures,
+      selected:s.selected||{},showPickBar:scr==='pick'&&!!s.selected&&!s.sheet&&(!pk||pk.name!==s.selected.name),
+      openSheet:()=>this.setState({sheet:true}),closeSheet:()=>this.setState({sheet:false}),sheetOpen:s.sheet,
+      sheetNote:L.format==='Multi-life'?'A draw or loss costs you a life.':L.format==='Cup'?'Your team needs a better result than your opponent\u2019s pick.':'A draw or loss and you\u2019re out.',
+      confirmPick:()=>{const sel=s.selected;this.setState(st=>({picks:{...st.picks,[st.active]:sel},sheet:false,selected:null}));this.go('home');this.flash(`${sel.name} locked in for ${L.name}`);},
+      isCup:L.format==='Cup',cupMyPick:pk?`Picked ${pk.name}`:'No pick yet',
+      stats:L.code?[{value:String(aliveRows.length),label:'Still in',color:'#ff5b1f'},{value:String(outRows.length),label:'Out',color:'#f5f5f4'},{value:L.fee?`£${L.fee*L.players+(L.fines||0)}`:'Free',label:'Pot',color:'#f5f5f4'}]:[],
+      aliveRows,outRows,hasOut:outRows.length>0,outCount:String(outRows.length),rules,
+      codeChars:(L.code||'').split(''),copyCode:()=>this.copy(L.code),shareCode:()=>this.flash(`Invite ready: "Join ${L.name} on LMS with code ${L.code}"`),
+      toast:!!s.toast,toastText:s.toast,
+      tabs:[tab('home','Home','5px'),tab('pick','Pick','9px'),tab('fixtures','Fixtures','2px 9px'),tab('table','Table','2px')]
+    };
+  }
+}
+</script>
+</body>
+</html>
