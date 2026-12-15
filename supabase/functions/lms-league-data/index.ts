@@ -8,7 +8,8 @@
 //                                                           -> { matches: [Match], updated }
 //   { action: 'sync' }  copies Premier League gameweeks + fixtures into the game's tables and settles finished
 //                       gameweeks (lms_settle_gameweek). Cached like the rest, so calling it often is cheap. The app
-//                       calls it on load and pg_cron calls it hourly.
+//                       calls it on load (an hourly cron is optional, see migrations/). Also backfills the season's
+//                       results once a day for the league table the penalty wheel uses.
 //
 // Anyone with the site can call this (the app calls it before sign-in too). To protect the plan's monthly quota, callers can only
 // ask for leagues and teams from our own index (no free-form dates or ids), and every answer is cached in
@@ -167,6 +168,45 @@ const SETTLE_AFTER = 3 * DAY;
 
 type Fx = { id: number; kickoff: string; status: string; home: string; away: string; homeGoals: number | null; awayGoals: number | null; gameweek: number | null };
 
+function toFx(raw: Any[]): Fx[] {
+  const out: Fx[] = [];
+  for (const m of raw) {
+    const d = matchDate(m);
+    const id = Number(m.match_id ?? m.id);
+    if (!d || !id) continue;
+    out.push({
+      id, kickoff: d.toISOString(), status: String(m.status ?? ''),
+      home: unescape(m.home_team?.team_name ?? m.home_team?.name ?? 'TBC'),
+      away: unescape(m.away_team?.team_name ?? m.away_team?.name ?? 'TBC'),
+      homeGoals: done(m) ? goals(m.score?.home) : null,
+      awayGoals: done(m) ? goals(m.score?.away) : null,
+      gameweek: gameweekOf(m),
+    });
+  }
+  return out;
+}
+
+/** Every Premier League result this season up to 10 days ago (the window below covers the rest), refreshed daily.
+ *  Only used for the league table that the penalty wheel's "bottom club" outcome needs. One call per month of season. */
+async function plSeason(): Promise<Fx[]> {
+  const idx = await index();
+  const pl = idx.leagues.find((l) => /premier league/i.test(l.name));
+  if (!pl) return [];
+  return cached(`lms:pl:season`, INDEX_TTL, async () => {
+    const now = new Date();
+    const end = new Date(+now - 10 * DAY);
+    const year = now.getUTCMonth() >= 6 ? now.getUTCFullYear() : now.getUTCFullYear() - 1;
+    const out: Fx[] = [];
+    for (let from = new Date(Date.UTC(year, 7, 1)); from < end; from = new Date(+from + 28 * DAY)) {
+      const to = new Date(Math.min(+from + 27 * DAY, +end));
+      const p = new URLSearchParams({ limit: '100', from: ymd(from), to: ymd(to) });
+      if (pl.season) p.set('season_id', String(pl.season));
+      out.push(...toFx(list(await api(`/leagues/${pl.id}/matches?${p}`))).filter((m) => m.homeGoals != null));
+    }
+    return out;
+  });
+}
+
 /** Premier League matches from 10 days ago to 5 weeks ahead, with their gameweek numbers. */
 async function plWindow(): Promise<{ season: number; matches: Fx[] }> {
   const idx = await index();
@@ -177,20 +217,7 @@ async function plWindow(): Promise<{ season: number; matches: Fx[] }> {
     const p = new URLSearchParams({ limit: '100', from: ymd(new Date(now - 10 * DAY)), to: ymd(new Date(now + 35 * DAY)) });
     if (pl.season) p.set('season_id', String(pl.season));
     const raw = list(await api(`/leagues/${pl.id}/matches?${p}`));
-    const matches: Fx[] = [];
-    for (const m of raw) {
-      const d = matchDate(m);
-      const id = Number(m.match_id ?? m.id);
-      if (!d || !id) continue;
-      matches.push({
-        id, kickoff: d.toISOString(), status: String(m.status ?? ''),
-        home: unescape(m.home_team?.team_name ?? m.home_team?.name ?? 'TBC'),
-        away: unescape(m.away_team?.team_name ?? m.away_team?.name ?? 'TBC'),
-        homeGoals: done(m) ? goals(m.score?.home) : null,
-        awayGoals: done(m) ? goals(m.score?.away) : null,
-        gameweek: gameweekOf(m),
-      });
-    }
+    const matches = toFx(raw);
     if (matches.length && matches.every((m) => m.gameweek == null)) {
       console.warn('footballdata.io gave no gameweek numbers; first match keys:', Object.keys(raw[0] ?? {}).join(','));
     }
@@ -200,13 +227,20 @@ async function plWindow(): Promise<{ season: number; matches: Fx[] }> {
 
 /** Copy gameweeks and fixtures into the game's tables, then settle any gameweek whose matches are all done. */
 async function sync() {
-  const { season, matches } = await plWindow();
+  const { season, matches: recent } = await plWindow();
+  // Older results first, so the recent window's copy of any overlapping match wins.
+  const seen = new Set(recent.map((m) => m.id));
+  const older = (await plSeason().catch((e) => (console.warn(`season results: ${(e as Error).message}`), [] as Fx[])))
+    .filter((m) => !seen.has(m.id));
+  const matches = [...older, ...recent];
   const byGw = new Map<number, Fx[]>();
   for (const m of matches) if (m.gameweek != null) byGw.set(m.gameweek, [...(byGw.get(m.gameweek) ?? []), m]);
   const settled: number[] = [];
   for (const [number, ms] of byGw) {
     const first = Math.min(...ms.map((m) => +new Date(m.kickoff)));
     const { data: existing } = await admin.from('gameweeks').select('id, deadline, settled_at').eq('season', season).eq('number', number).maybeSingle();
+    // Settled and only in the old season results: nothing will change, skip the writes.
+    if (existing?.settled_at && !ms.some((m) => seen.has(m.id))) continue;
     let gw = existing;
     // A deadline only moves before it has passed (a rescheduled opener); after that it's fixed.
     const deadline = new Date(first - DEADLINE_BEFORE_KICKOFF).toISOString();
