@@ -10,11 +10,35 @@ First working build of the "LMS v2" design from Claude Design (Premier League la
 
 On a phone-sized screen it runs full screen. On a desktop it shows inside a phone frame, as in the design.
 
+## Accounts and saved leagues
+
+With no switch the app is the real game. Players sign up with a name, email and password (Supabase Auth), then
+create a league (they're its admin) or join one with its 6-character code. Invites share a link
+(`?join=CODE`) that opens the join screen with the code filled in. Everything is saved in the LMS Supabase project.
+
+- **Gameweeks are the real Premier League ones.** The edge function's `sync` action copies fixtures and results from
+  footballdata.io into the `gameweeks` and `fixtures` tables. Each gameweek's deadline is 90 minutes before its first
+  kick-off. The app calls `sync` on load (cached, so it's cheap); `supabase/migrations/20261215230000_hourly_sync.sql`
+  is an optional hourly cron so results settle even when nobody opens the app.
+- **Picks** are for the open gameweek only, one team once per league, before the deadline and before that match kicks
+  off. Other players' picks stay hidden until the deadline (enforced by row level security, not just the screen).
+- **Settling**: once a gameweek's matches are done, `lms_settle_gameweek` marks every pick W/D/L. A draw, a loss or no
+  pick costs a life. A postponed match (no score) counts as a survive. One player left, or everyone out in the same
+  round, ends the league.
+- Leagues can be joined until their first gameweek's deadline.
+- **No payments.** The entry fee is shown for information and the organiser collects it.
+- Still demo-only inside real leagues: chat (not saved), the penalty wheel and the darts cup (hidden). Cup leagues
+  currently play like Classic (no head-to-head draw yet).
+
+Code: `src/auth/AuthGate.jsx` (sign-in), `src/backend/data.js` (queries), `src/RealGame.jsx` (swaps the demo data in
+the generated `Game` for real data), `supabase/migrations/` (tables, security rules, the `lms_*` functions).
+
 ## Demo states
 
-Open with `#home`, `#enter-game`, `#classic-table`, `#multi-life-table`, `#penalty-wheel`, `#league-chat`,
+The original demo (in-browser data, nothing saved) is still there: open `#demo` for its Welcome screen, or
+`#home`, `#enter-game`, `#classic-table`, `#multi-life-table`, `#penalty-wheel`, `#league-chat`,
 `#darts-cup` or `#darts-live`, or use `?preview=...&deadline=After+deadline&darts=In+progress`.
-With no switch it starts on the Welcome screen. Demo join codes: OFF1CE, LIVES3, CUPF26.
+Demo join codes: OFF1CE, LIVES3, CUPF26. Without the Supabase settings below the app always runs the demo.
 
 ## How it's built
 
@@ -25,9 +49,8 @@ With no switch it starts on the Welcome screen. Demo join codes: OFF1CE, LIVES3,
 
 ## What's not real yet
 
-Everything is in-browser demo data. There is no backend, no accounts, no saved state (refresh resets it),
-no real Stripe payments (the card form is a mock; use the "Use test card" button), no live fixtures or
-results feed, and no real push notifications.
+In the demo, everything is in-browser data. In the real game there are no payments (the demo's card form is a
+mock), no saved chat and no push notifications yet.
 
 ## Live fixtures and results
 

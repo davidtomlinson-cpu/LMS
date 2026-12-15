@@ -6,8 +6,11 @@
 //   { action: 'search', q }                                 -> { leagues: [...], teams: [{ id, name, league, leagueId }] }
 //   { action: 'matches', kind: 'results'|'fixtures', league?: id, team?: id }
 //                                                           -> { matches: [Match], updated }
+//   { action: 'sync' }  copies Premier League gameweeks + fixtures into the game's tables and settles finished
+//                       gameweeks (lms_settle_gameweek). Cached like the rest, so calling it often is cheap. The app
+//                       calls it on load and pg_cron calls it hourly.
 //
-// LMS has no sign-in yet, so anyone with the site can call this. To protect the plan's monthly quota, callers can only
+// Anyone with the site can call this (the app calls it before sign-in too). To protect the plan's monthly quota, callers can only
 // ask for leagues and teams from our own index (no free-form dates or ids), and every answer is cached in
 // `league_cache`: at most one footballdata.io call per league or team every MATCHES_TTL, however many people search.
 // Deploy with "Verify JWT" off.
@@ -106,6 +109,10 @@ const unescape = (s: unknown) =>
 const goals = (x: unknown) => (x === null || x === undefined || x === '' || isNaN(Number(x)) ? null : Number(x));
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 const done = (m: Any) => String(m.status).toLowerCase() === 'complete';
+const gameweekOf = (m: Any): number | null => {
+  const n = Number(m.game_week ?? m.gameweek ?? m.matchday ?? m.round_number ?? m.round);
+  return Number.isInteger(n) && n > 0 ? n : null;
+};
 
 /** Results (newest first) or fixtures (soonest first) for one league or one team, trimmed for the app. */
 async function matches(kind: 'results' | 'fixtures', league: League | null, team: Team | null) {
@@ -145,9 +152,93 @@ async function matches(kind: 'results' | 'fixtures', league: League | null, team
         // Unplayed games come back as 0-0: no score until it's played.
         homeGoals: done(m) ? goals(m.score?.home) : null,
         awayGoals: done(m) ? goals(m.score?.away) : null,
+        gameweek: gameweekOf(m),
       })),
     };
   });
+}
+
+// ---------------------------------------------------------------- the game: Premier League gameweeks
+
+const DEADLINE_BEFORE_KICKOFF = 90 * 60 * 1000;
+const SYNC_TTL = 15 * 60 * 1000;
+// If a match never gets a score (postponed, abandoned), settle the gameweek this long after its last kick-off.
+const SETTLE_AFTER = 3 * DAY;
+
+type Fx = { id: number; kickoff: string; status: string; home: string; away: string; homeGoals: number | null; awayGoals: number | null; gameweek: number | null };
+
+/** Premier League matches from 10 days ago to 5 weeks ahead, with their gameweek numbers. */
+async function plWindow(): Promise<{ season: number; matches: Fx[] }> {
+  const idx = await index();
+  const pl = idx.leagues.find((l) => /premier league/i.test(l.name));
+  if (!pl) throw new Error('Premier League not on this footballdata.io plan');
+  return cached(`lms:pl:window`, SYNC_TTL, async () => {
+    const now = Date.now();
+    const p = new URLSearchParams({ limit: '100', from: ymd(new Date(now - 10 * DAY)), to: ymd(new Date(now + 35 * DAY)) });
+    if (pl.season) p.set('season_id', String(pl.season));
+    const raw = list(await api(`/leagues/${pl.id}/matches?${p}`));
+    const matches: Fx[] = [];
+    for (const m of raw) {
+      const d = matchDate(m);
+      const id = Number(m.match_id ?? m.id);
+      if (!d || !id) continue;
+      matches.push({
+        id, kickoff: d.toISOString(), status: String(m.status ?? ''),
+        home: unescape(m.home_team?.team_name ?? m.home_team?.name ?? 'TBC'),
+        away: unescape(m.away_team?.team_name ?? m.away_team?.name ?? 'TBC'),
+        homeGoals: done(m) ? goals(m.score?.home) : null,
+        awayGoals: done(m) ? goals(m.score?.away) : null,
+        gameweek: gameweekOf(m),
+      });
+    }
+    if (matches.length && matches.every((m) => m.gameweek == null)) {
+      console.warn('footballdata.io gave no gameweek numbers; first match keys:', Object.keys(raw[0] ?? {}).join(','));
+    }
+    return { season: Number(pl.season ?? new Date(now).getUTCFullYear()), matches };
+  });
+}
+
+/** Copy gameweeks and fixtures into the game's tables, then settle any gameweek whose matches are all done. */
+async function sync() {
+  const { season, matches } = await plWindow();
+  const byGw = new Map<number, Fx[]>();
+  for (const m of matches) if (m.gameweek != null) byGw.set(m.gameweek, [...(byGw.get(m.gameweek) ?? []), m]);
+  const settled: number[] = [];
+  for (const [number, ms] of byGw) {
+    const first = Math.min(...ms.map((m) => +new Date(m.kickoff)));
+    const { data: existing } = await admin.from('gameweeks').select('id, deadline, settled_at').eq('season', season).eq('number', number).maybeSingle();
+    let gw = existing;
+    // A deadline only moves before it has passed (a rescheduled opener); after that it's fixed.
+    const deadline = new Date(first - DEADLINE_BEFORE_KICKOFF).toISOString();
+    if (!gw) {
+      // ignoreDuplicates: two syncs at once both get here; the second one just reads the first one's row.
+      await admin.from('gameweeks').upsert({ season, number, deadline }, { onConflict: 'season,number', ignoreDuplicates: true });
+      const { data, error } = await admin.from('gameweeks').select('id, deadline, settled_at').eq('season', season).eq('number', number).single();
+      if (error) throw error;
+      gw = data;
+    } else if (+new Date(gw.deadline) > Date.now() && +new Date(gw.deadline) !== +new Date(deadline)) {
+      await admin.from('gameweeks').update({ deadline }).eq('id', gw.id);
+      gw = { ...gw, deadline };
+    }
+    const rows = ms.map((m) => ({
+      id: m.id, gameweek_id: gw!.id, kickoff: m.kickoff, home: m.home, away: m.away, status: m.status,
+      home_goals: m.homeGoals, away_goals: m.awayGoals, updated_at: new Date().toISOString(),
+    }));
+    const { error } = await admin.from('fixtures').upsert(rows);
+    if (error) throw error;
+    if (gw!.settled_at) continue;
+    // A match moved weeks later (rearranged) doesn't hold the gameweek up: picks on it count as postponed (P).
+    const window = new Date(+new Date(gw!.deadline) + 5 * DAY).toISOString();
+    const { data: all } = await admin.from('fixtures').select('kickoff, status, home_goals').eq('gameweek_id', gw!.id).lt('kickoff', window);
+    const last = Math.max(...(all ?? []).map((f) => +new Date(f.kickoff)));
+    const allDone = (all ?? []).every((f) => String(f.status).toLowerCase() === 'complete' && f.home_goals != null);
+    if ((all ?? []).length && last < Date.now() && (allDone || Date.now() - last > SETTLE_AFTER)) {
+      const { error: e } = await admin.rpc('lms_settle_gameweek', { p_gameweek: gw!.id });
+      if (e) throw e;
+      settled.push(number);
+    }
+  }
+  return { season, gameweeks: [...byGw.keys()].sort((a, b) => a - b), settled };
 }
 
 Deno.serve(async (req) => {
@@ -155,6 +246,7 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Use POST.' }, 405);
   try {
     const body = await req.json().catch(() => ({}));
+    if (body?.action === 'sync') return json(await sync());
     const idx = await index();
     if (body?.action === 'leagues') return json({ leagues: idx.leagues.map(({ id, name }) => ({ id, name })) });
     if (body?.action === 'search') {
