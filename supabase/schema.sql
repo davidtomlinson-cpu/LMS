@@ -9,3 +9,5 @@ create table if not exists public.league_cache (
 
 -- No policies: the app can't read or write it directly, only the function can.
 alter table public.league_cache enable row level security;
+
+-- Accounts, leagues and picks: see migrations/.

@@ -1,0 +1,136 @@
+// Accounts and game data, from the LMS Supabase project.
+// Build-time settings (Render > Environment, or .env.local for `npm run dev`), the same two as live fixtures:
+//   VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY
+// Row level security on the database decides what each player can see; the lms_* functions check the rules
+// (deadlines, one team once, still alive) on the server. See supabase/migrations/.
+import { createClient } from '@supabase/supabase-js';
+
+const URL_ = import.meta.env.VITE_SUPABASE_URL;
+const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+export const configured = !!(URL_ && KEY);
+export const sb = configured ? createClient(URL_, KEY) : null;
+
+/** Turn a Supabase error into a sentence for a toast. Our own functions raise plain-English messages. */
+export const message = (e) => (e && (e.message || e.error_description)) || 'Something went wrong. Try again.';
+const must = ({ data, error }) => {
+  if (error) throw error;
+  return data;
+};
+
+/** Ask the edge function to pull the latest fixtures and results (and settle finished gameweeks). Cheap: cached. */
+export async function syncGameweeks() {
+  if (!configured) return;
+  await fetch(`${URL_.replace(/\/$/, '')}/functions/v1/lms-league-data`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: KEY, Authorization: `Bearer ${KEY}` },
+    body: JSON.stringify({ action: 'sync' }),
+  }).catch(() => {});
+}
+
+/** Your profile, made on first sign-in from the name given at sign-up. */
+export async function ensureProfile(user) {
+  const have = must(await sb.from('profiles').select('id, display_name').eq('id', user.id).maybeSingle());
+  if (have) return have;
+  const name = (user.user_metadata?.display_name || user.email.split('@')[0]).trim().slice(0, 40);
+  return must(await sb.from('profiles').insert({ id: user.id, display_name: name }).select('id, display_name').single());
+}
+
+const uk = (iso, opts) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/London', ...opts }).format(new Date(iso));
+export const shortTime = (iso) => `${uk(iso, { weekday: 'short' })} ${uk(iso, { hour: '2-digit', minute: '2-digit', hour12: false })}`;
+export const dayName = (iso) => uk(iso, { weekday: 'long', day: 'numeric', month: 'long' });
+export const clock = (iso) => uk(iso, { hour: '2-digit', minute: '2-digit', hour12: false });
+
+const verb = { D: 'drew', L: 'lost' };
+const why = (p) => (p.result === 'X' ? 'no pick' : `${p.team} ${verb[p.result]}`);
+
+/**
+ * Everything the game screens need, in the shapes the generated Game component already uses for its demo data,
+ * so the design's screens work unchanged.
+ */
+export async function loadGame(uid) {
+  const now = Date.now();
+  const [gws, rows, picks] = await Promise.all([
+    sb.from('gameweeks').select('id, season, number, deadline, settled_at').order('season').order('number').then(must),
+    sb.from('league_members')
+      .select('league_id, user_id, lives_lost, joined_at, profiles(display_name), leagues(id, code, name, format, lives, fee, pot, status, admin_id, start_gameweek_id, created_at)')
+      .then(must),
+    sb.from('picks').select('league_id, user_id, gameweek_id, fixture_id, team, result').then(must),
+  ]);
+  const gwById = Object.fromEntries(gws.map((g) => [g.id, g]));
+  const openGw = gws.find((g) => +new Date(g.deadline) > now) || null;
+  const fixtures = openGw
+    ? must(await sb.from('fixtures').select('id, kickoff, home, away').eq('gameweek_id', openGw.id).order('kickoff'))
+    : [];
+  const fxById = Object.fromEntries(fixtures.map((f) => [f.id, f]));
+  const fxLabel = (f) => `${f.home} v ${f.away} · ${shortTime(f.kickoff)}`;
+  const gwNum = (p) => gwById[p.gameweek_id]?.number ?? 0;
+
+  const mine = rows.filter((r) => r.user_id === uid).sort((a, b) => a.leagues.created_at.localeCompare(b.leagues.created_at));
+  const myPicks = {};
+  const leagues = mine.map(({ leagues: lg }) => {
+    const start = gwById[lg.start_gameweek_id];
+    const started = !openGw || openGw.season !== start.season || openGw.number >= start.number;
+    const members = rows.filter((r) => r.league_id === lg.id);
+    const lp = picks.filter((p) => p.league_id === lg.id);
+    const finished = lg.status === 'finished';
+
+    const note = (m) => {
+      const mp = lp.filter((p) => p.user_id === m.user_id && p.result).sort((a, b) => gwNum(a) - gwNum(b));
+      const bad = [...mp].reverse().find((p) => 'DLX'.includes(p.result));
+      const left = lg.lives - m.lives_lost;
+      if (left <= 0) return bad ? `Out GW${gwNum(bad)} · ${why(bad)}` : 'Out';
+      if (finished) return 'Winner';
+      if (m.lives_lost > 0 && bad) return left === 1 && lg.lives > 1 ? `Last life · lost one GW${gwNum(bad)}` : `Lost a life GW${gwNum(bad)} · ${why(bad)}`;
+      if (mp.length) return `Last pick ${mp[mp.length - 1].team}`;
+      return started ? 'Still in' : 'Joined';
+    };
+
+    const me = members.find((m) => m.user_id === uid);
+    const meUsed = lp
+      .filter((p) => p.user_id === uid && p.team && (!openGw || p.gameweek_id !== openGw.id))
+      .sort((a, b) => gwNum(a) - gwNum(b))
+      .map((p) => p.team);
+    const open = openGw && lp.find((p) => p.user_id === uid && p.gameweek_id === openGw.id && p.team);
+    if (open) {
+      const f = fxById[open.fixture_id];
+      myPicks[lg.code] = { name: open.team, fixture: f ? fxLabel(f) : '', fixtureId: open.fixture_id };
+    }
+    const adminName = members.find((m) => m.user_id === lg.admin_id)?.profiles?.display_name || '';
+    const round = finished
+      ? 'Finished'
+      : !started
+        ? `Entries open · starts GW${start.number}`
+        : openGw
+          ? `Round ${openGw.number - start.number + 1} · GW${openGw.number}`
+          : 'Waiting for fixtures';
+    return {
+      id: lg.id, code: lg.code, name: lg.name, format: lg.format, adminName, fee: lg.fee, lives: lg.lives, pot: lg.pot,
+      start: `GW${start.number}`, startNum: start.number, started, round, status: lg.status,
+      admin: lg.admin_id === uid, paid: true, log: [], fines: 0, cases: [],
+      meLost: me.lives_lost, meNote: note(me), meOut: me.lives_lost >= lg.lives,
+      roster: members.filter((m) => m.user_id !== uid)
+        .map((m) => ({ uid: m.user_id, name: m.profiles?.display_name || 'Player', lost: m.lives_lost, note: note(m) })),
+      players: members.length, meUsed,
+      // Picks this player can see: their own, and everyone's once a deadline has passed.
+      picks: lp.map((p) => ({ ...p, gw: gwNum(p) })),
+    };
+  });
+
+  // Gameweeks you can still start a new league in (deadline not passed).
+  const upcoming = gws.filter((g) => +new Date(g.deadline) > now).slice(0, 3);
+  return { openGw, fixtures, leagues, myPicks, upcoming };
+}
+
+export const lookupLeague = async (code) =>
+  (must(await sb.rpc('lms_lookup_league', { p_code: code })) || [])[0] || null;
+
+export const createLeague = async ({ name, format, lives, fee, pot, startGameweek }) =>
+  must(await sb.rpc('lms_create_league', {
+    p_name: name, p_format: format, p_lives: lives, p_fee: fee, p_pot: pot, p_start_gameweek: startGameweek,
+  }));
+
+export const joinLeague = async (code) => must(await sb.rpc('lms_join_league', { p_code: code }));
+
+export const makePick = async (leagueId, fixtureId, team) =>
+  must(await sb.rpc('lms_make_pick', { p_league: leagueId, p_fixture: fixtureId, p_team: team }));
