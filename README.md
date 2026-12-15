@@ -28,3 +28,18 @@ With no switch it starts on the Welcome screen. Demo join codes: OFF1CE, LIVES3,
 Everything is in-browser demo data. There is no backend, no accounts, no saved state (refresh resets it),
 no real Stripe payments (the card form is a mock; use the "Use test card" button), no live fixtures or
 results feed, and no real push notifications.
+
+## Live fixtures and results
+
+Open `#live-fixtures` for a search across the English leagues from the National League up (whichever leagues the
+footballdata.io plan covers). Pick a league or search a team, then switch between Results and Fixtures.
+
+The footballdata.io key never goes in the app. The app calls the Supabase edge function `lms-league-data`
+(`supabase/functions/lms-league-data/index.ts`), which holds the key as the secret `FOOTBALLDATA_API_KEY` and caches
+answers in the `league_cache` table (`supabase/schema.sql`): the league and team list for a day, results and fixtures
+for 15 minutes. Callers can only ask for leagues and teams from that list, so the quota can't be run down with made-up
+queries.
+
+The app needs two build settings (Render > Environment, or `.env.local` for `npm run dev`):
+`VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` (the project's publishable key, which is public by design).
+Without them the page says live data isn't set up yet.
