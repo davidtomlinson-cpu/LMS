@@ -5,11 +5,11 @@
 // Premier League gameweek. Only the actions that save something (create, join, pick) and the values built from
 // demo constants are replaced in renderVals(); everything else is the design's own code.
 //
-// Still demo-only inside a real league: chat (not saved), the penalty wheel and the darts cup (not shown).
+// Still demo-only inside a real league: chat (not saved) and the darts cup (not shown).
 // No payments: the entry fee is information only and the organiser collects it.
 import React from 'react';
 import Game from './Game.jsx';
-import { clock, createLeague, dayName, joinLeague, loadGame, lookupLeague, makePick, message, shortTime, syncGameweeks } from './backend/data.js';
+import { clock, createLeague, dayName, joinLeague, loadGame, lookupLeague, makePick, message, shortTime, syncGameweeks, wheelNotify, wheelSpin } from './backend/data.js';
 
 const ini = (n) => n.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).map((x) => x[0]).join('').slice(0, 2).toUpperCase() || '?';
 const inviteLink = (code) => `${location.origin}${location.pathname}?join=${code}`;
@@ -231,8 +231,8 @@ export default class RealGame extends Game {
       let team;
       let res;
       if (p) {
-        team = p.result === 'X' ? 'No pick' : p.team;
-        res = p.result === 'X' ? '–' : p.result || 'TBC';
+        team = p.team || (p.source === 'wheel' ? 'Wheel' : 'No pick');
+        res = !p.team ? (p.result === 'X' ? '–' : p.result) : p.result || 'TBC';
       } else if (sel === open && passed && r.lost < lives) {
         team = 'No pick';
         res = '–';
@@ -246,7 +246,7 @@ export default class RealGame extends Game {
         resBg: res === 'W' ? '#ff5b1f' : res === 'D' ? '#3a3a3a' : 'transparent', resBorder: res === 'L' ? '#3a3a3a' : 'transparent',
         resFg: res === 'W' ? '#fff' : res === 'D' ? '#e6e6e3' : '#8d8d8a',
       });
-      if (team !== 'No pick') {
+      if (team !== 'No pick' && team !== 'Wheel') {
         tally[team] = tally[team] || { n: 0, res };
         tally[team].n++;
       }
@@ -261,9 +261,52 @@ export default class RealGame extends Game {
     v.gwShown = !v.gwHidden;
     v.myGwPick = pk ? pk.name : 'none made';
 
-    // Chat isn't saved yet, and there's no darts cup or penalty wheel for real leagues.
+    // ---- Penalty wheel. After a deadline, players still in with no pick are cases for the admin. The server picks
+    // the outcome and saves it; the wheel then spins to it. A missed pick nobody spins for costs a life at results.
+    const W = s.wheel;
+    const cases = L.cases || [];
+    const cur = cases[Math.min(W.sel, cases.length - 1)];
+    const wheelOpen = !!(L.admin && L.started && L.status === 'open');
+    v.adminHasCases = wheelOpen;
+    v.caseCount = cases.length ? v.caseCount : 'No decisions waiting';
+    v.notifyBefore = cur ? `${cur.name} missed their GW${cur.gw} pick. The admin is about to spin the penalty wheel. Result to follow.` : '';
+    v.notifyLeague = async () => {
+      if (!cur) return;
+      try {
+        await wheelNotify(L.id, cur.uid);
+        await this.refresh();
+        this.sendPush({ league: L.name, title: 'Wheel spin coming for ' + cur.name, body: `${cur.name} missed their GW${cur.gw} pick. The admin is spinning the wheel now.` });
+      } catch (e) {
+        this.flash(message(e));
+      }
+    };
+    v.spin = async () => {
+      if (W.spinning || !cur || !cur.notified) return;
+      this.setState({ wheel: { ...W, spinning: true } });
+      try {
+        const r = await wheelSpin(L.id, cur.uid);
+        const i = r.outcome;
+        const center = i * 72 + 36 + (Math.random() * 40 - 20);
+        const target = (360 - center + 360) % 360;
+        const rot = W.rot + 1800 + ((target - (W.rot % 360)) + 360) % 360;
+        this.setState({ wheel: { ...W, rot, spinning: true } });
+        setTimeout(() => {
+          this.setState((st) => ({ wheel: { ...st.wheel, spinning: false, result: { i, label: r.label, detail: r.detail, team: r.team } } }));
+          this.sendPush({ league: L.name, title: 'Wheel result: ' + r.label, body: r.detail });
+        }, 4300);
+      } catch (e) {
+        this.setState({ wheel: { ...W, spinning: false } });
+        this.flash(message(e));
+      }
+    };
+    // The result is already saved and everyone in the league sees it in Wheel Decisions on the table.
+    v.applyWheel = () => {
+      this.setState((st) => ({ wheel: { ...st.wheel, result: null, sel: 0 } }));
+      this.refresh();
+    };
+
+    // Chat isn't saved yet, and there's no darts cup for real leagues.
     v.hasDarts = false;
-    v.adminHasCases = false;
     return v;
   }
 }

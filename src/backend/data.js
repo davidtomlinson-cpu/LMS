@@ -42,7 +42,7 @@ export const dayName = (iso) => uk(iso, { weekday: 'long', day: 'numeric', month
 export const clock = (iso) => uk(iso, { hour: '2-digit', minute: '2-digit', hour12: false });
 
 const verb = { D: 'drew', L: 'lost' };
-const why = (p) => (p.result === 'X' ? 'no pick' : `${p.team} ${verb[p.result]}`);
+const why = (p) => (p.result === 'X' ? (p.source === 'wheel' ? 'penalty wheel' : 'no pick') : `${p.team} ${verb[p.result]}`);
 
 /**
  * Everything the game screens need, in the shapes the generated Game component already uses for its demo data,
@@ -50,15 +50,18 @@ const why = (p) => (p.result === 'X' ? 'no pick' : `${p.team} ${verb[p.result]}`
  */
 export async function loadGame(uid) {
   const now = Date.now();
-  const [gws, rows, picks] = await Promise.all([
+  const [gws, rows, picks, spins] = await Promise.all([
     sb.from('gameweeks').select('id, season, number, deadline, settled_at').order('season').order('number').then(must),
     sb.from('league_members')
       .select('league_id, user_id, lives_lost, joined_at, profiles(display_name), leagues(id, code, name, format, lives, fee, pot, status, admin_id, start_gameweek_id, created_at)')
       .then(must),
-    sb.from('picks').select('league_id, user_id, gameweek_id, fixture_id, team, result').then(must),
+    sb.from('picks').select('league_id, user_id, gameweek_id, fixture_id, team, result, source').then(must),
+    sb.from('wheel_spins').select('league_id, gameweek_id, user_id, reason, notified_at, outcome, label, detail, team, spun_at').order('notified_at', { ascending: false }).then(must),
   ]);
   const gwById = Object.fromEntries(gws.map((g) => [g.id, g]));
   const openGw = gws.find((g) => +new Date(g.deadline) > now) || null;
+  // The gameweek the penalty wheel is for: deadline passed, results not settled yet.
+  const wheelGw = [...gws].reverse().find((g) => +new Date(g.deadline) <= now && !g.settled_at) || null;
   const fixtures = openGw
     ? must(await sb.from('fixtures').select('id, kickoff, home, away').eq('gameweek_id', openGw.id).order('kickoff'))
     : [];
@@ -96,6 +99,21 @@ export async function loadGame(uid) {
       const f = fxById[open.fixture_id];
       myPicks[lg.code] = { name: open.team, fixture: f ? fxLabel(f) : '', fixtureId: open.fixture_id };
     }
+    // Penalty wheel. Cases: still alive, no pick for the wheel gameweek, not spun yet. Only the admin acts on them.
+    const nameOf = (id) => members.find((m) => m.user_id === id)?.profiles?.display_name || 'Player';
+    const ls = spins.filter((x) => x.league_id === lg.id);
+    const cases = [];
+    if (wheelGw && wheelGw.season === start.season && wheelGw.number >= start.number && !finished) {
+      for (const m of members) {
+        if (m.lives_lost >= lg.lives || lp.some((p) => p.user_id === m.user_id && p.gameweek_id === wheelGw.id)) continue;
+        const sp = ls.find((x) => x.user_id === m.user_id && x.gameweek_id === wheelGw.id);
+        if (sp?.spun_at) continue;
+        cases.push({ uid: m.user_id, name: nameOf(m.user_id), reason: `Missed GW${wheelGw.number} pick`, notified: !!sp, gw: wheelGw.number });
+      }
+    }
+    const log = ls.filter((x) => x.spun_at).map((x) => ({ name: nameOf(x.user_id), reason: x.reason, label: x.label, detail: x.detail }));
+    const fines = 5 * ls.filter((x) => x.outcome === 3).length;
+
     const adminName = members.find((m) => m.user_id === lg.admin_id)?.profiles?.display_name || '';
     const round = finished
       ? 'Finished'
@@ -107,7 +125,7 @@ export async function loadGame(uid) {
     return {
       id: lg.id, code: lg.code, name: lg.name, format: lg.format, adminName, fee: lg.fee, lives: lg.lives, pot: lg.pot,
       start: `GW${start.number}`, startNum: start.number, started, round, status: lg.status,
-      admin: lg.admin_id === uid, paid: true, log: [], fines: 0, cases: [],
+      admin: lg.admin_id === uid, paid: true, log, fines, cases,
       meLost: me.lives_lost, meNote: note(me), meOut: me.lives_lost >= lg.lives,
       roster: members.filter((m) => m.user_id !== uid)
         .map((m) => ({ uid: m.user_id, name: m.profiles?.display_name || 'Player', lost: m.lives_lost, note: note(m) })),
@@ -119,7 +137,7 @@ export async function loadGame(uid) {
 
   // Gameweeks you can still start a new league in (deadline not passed).
   const upcoming = gws.filter((g) => +new Date(g.deadline) > now).slice(0, 3);
-  return { openGw, fixtures, leagues, myPicks, upcoming };
+  return { openGw, wheelGw, fixtures, leagues, myPicks, upcoming };
 }
 
 export const lookupLeague = async (code) =>
@@ -134,3 +152,10 @@ export const joinLeague = async (code) => must(await sb.rpc('lms_join_league', {
 
 export const makePick = async (leagueId, fixtureId, team) =>
   must(await sb.rpc('lms_make_pick', { p_league: leagueId, p_fixture: fixtureId, p_team: team }));
+
+export const wheelNotify = async (leagueId, userId) =>
+  must(await sb.rpc('lms_wheel_notify', { p_league: leagueId, p_user: userId }));
+
+/** The server picks the outcome and applies it. Returns the spin: { outcome 0-4, label, detail, team }. */
+export const wheelSpin = async (leagueId, userId) =>
+  must(await sb.rpc('lms_wheel_spin', { p_league: leagueId, p_user: userId }));
