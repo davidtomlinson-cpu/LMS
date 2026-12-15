@@ -64,19 +64,23 @@ function index(): Promise<Index> {
     const leagues: League[] = [];
     const teams: Team[] = [];
     for (const l of list(await api('/countries/England/leagues?limit=100'))) {
-      const name = String(l.competition_name || l.league_name || l.name || '');
-      if (!l.league_id || NOT_A_LEAGUE.test(name)) continue;
+      const name = unescape(l.competition_name || l.league_name || l.name || '');
+      if (!l.league_id || NOT_A_LEAGUE.test(name)) {
+        console.log(`not a league: ${name} (${l.league_id})`);
+        continue;
+      }
       const season = l.seasons_summary?.current_season_id ?? null;
       try {
         const data = await api(`/leagues/${l.league_id}/teams?limit=100${season ? `&season_id=${season}` : ''}`);
         const before = teams.length;
         for (const t of list(data)) {
           const id = Number(t.team_id ?? t.id);
-          if (id) teams.push({ id, name: String(t.team_name ?? t.name), leagueId: Number(l.league_id), league: name });
+          if (id) teams.push({ id, name: unescape(t.team_name ?? t.name), leagueId: Number(l.league_id), league: name });
         }
         if (teams.length > before) leagues.push({ id: Number(l.league_id), name, season });
-      } catch {
-        // Not on our plan: leave it out.
+      } catch (e) {
+        // Usually not on our plan: leave it out, but say so in the function's logs.
+        console.warn(`skipped ${name} (${l.league_id}): ${(e as Error).message}`);
       }
     }
     // Don't cache an empty list for a day (wrong key, plan not active yet): try again on the next call.
@@ -96,6 +100,9 @@ function matchDate(m: Any): Date | null {
   return null;
 }
 
+// Names arrive HTML-escaped ("Brighton &amp; Hove Albion").
+const unescape = (s: unknown) =>
+  String(s ?? '').replace(/&amp;/g, '&').replace(/&#0?39;|&apos;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 const goals = (x: unknown) => (x === null || x === undefined || x === '' || isNaN(Number(x)) ? null : Number(x));
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 const done = (m: Any) => String(m.status).toLowerCase() === 'complete';
@@ -132,11 +139,12 @@ async function matches(kind: 'results' | 'fixtures', league: League | null, team
         id: m.match_id ?? m.id,
         kickoff: d.toISOString(),
         status: String(m.status ?? ''),
-        league: String(m.league?.competition_name || m.league?.name || team?.league || lg?.name || ''),
-        home: String(m.home_team?.team_name ?? m.home_team?.name ?? 'TBC'),
-        away: String(m.away_team?.team_name ?? m.away_team?.name ?? 'TBC'),
-        homeGoals: goals(m.score?.home),
-        awayGoals: goals(m.score?.away),
+        league: unescape(m.league?.competition_name || m.league?.name || team?.league || lg?.name || ''),
+        home: unescape(m.home_team?.team_name ?? m.home_team?.name ?? 'TBC'),
+        away: unescape(m.away_team?.team_name ?? m.away_team?.name ?? 'TBC'),
+        // Unplayed games come back as 0-0: no score until it's played.
+        homeGoals: done(m) ? goals(m.score?.home) : null,
+        awayGoals: done(m) ? goals(m.score?.away) : null,
       })),
     };
   });
