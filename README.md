@@ -25,11 +25,12 @@ create a league (they're its admin) or join one with its 6-character code. Invit
 - **Settling**: once a gameweek's matches are done, `lms_settle_gameweek` marks every pick W/D/L. A draw, a loss or no
   pick costs a life. A postponed match (no score) counts as a survive. One player left, or everyone out in the same
   round, ends the league.
-- **Penalty wheel** (admin, on the league table): after a deadline, anyone still in with no pick is a case. The admin
-  notifies the league, then spins. The server picks the outcome at random and saves it straight away, so it can't be
-  re-spun: lose a life, a random unused team from that gameweek, the lowest-placed unused team in the Premier League
-  table, a £5 fine (keeps their place, £5 on the pot) or no action. Everyone sees the result under Wheel Decisions.
-  If the admin doesn't spin before the results are in, a missed pick costs a life.
+- **Penalty wheel** (`src/wheel/PenaltyWheel.jsx`, opened from the card on the league table): after a deadline,
+  anyone still in with no pick is a case. The admin sends them a spin code (a `?spin=CODE` link). The player enters
+  the code and spins it themselves; only that player can use it, once. The server picks the outcome at random and
+  saves it: lose a life, a random unused team from that gameweek, the lowest-placed unused team in the Premier League
+  table, a £5 fine (keeps their place, £5 on the pot) or no action. Every result goes on the league's penalty wheel
+  board, which everyone in the league can see. A missed pick nobody spins for before the results are in costs a life.
 - Leagues can be joined until their first gameweek's deadline.
 - **No payments.** The entry fee is shown for information and the organiser collects it.
 - Still demo-only inside real leagues: chat (not saved) and the darts cup (hidden). Cup leagues

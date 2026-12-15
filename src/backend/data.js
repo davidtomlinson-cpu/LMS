@@ -112,6 +112,10 @@ export async function loadGame(uid) {
       }
     }
     const log = ls.filter((x) => x.spun_at).map((x) => ({ name: nameOf(x.user_id), reason: x.reason, label: x.label, detail: x.detail }));
+    // The league's penalty wheel board: every spin, newest first.
+    const board = ls.filter((x) => x.spun_at).sort((a, b) => b.spun_at.localeCompare(a.spun_at))
+      .map((x) => ({ name: nameOf(x.user_id), gw: gwById[x.gameweek_id]?.number, label: x.label, detail: x.detail, outcome: x.outcome, at: x.spun_at, mine: x.user_id === uid }));
+    const myCase = cases.find((c) => c.uid === uid) || null;
     const fines = 5 * ls.filter((x) => x.outcome === 3).length;
 
     const adminName = members.find((m) => m.user_id === lg.admin_id)?.profiles?.display_name || '';
@@ -125,7 +129,7 @@ export async function loadGame(uid) {
     return {
       id: lg.id, code: lg.code, name: lg.name, format: lg.format, adminName, fee: lg.fee, lives: lg.lives, pot: lg.pot,
       start: `GW${start.number}`, startNum: start.number, started, round, status: lg.status,
-      admin: lg.admin_id === uid, paid: true, log, fines, cases,
+      admin: lg.admin_id === uid, paid: true, log, fines, cases, board, myCase,
       meLost: me.lives_lost, meNote: note(me), meOut: me.lives_lost >= lg.lives,
       roster: members.filter((m) => m.user_id !== uid)
         .map((m) => ({ uid: m.user_id, name: m.profiles?.display_name || 'Player', lost: m.lives_lost, note: note(m) })),
@@ -153,9 +157,13 @@ export const joinLeague = async (code) => must(await sb.rpc('lms_join_league', {
 export const makePick = async (leagueId, fixtureId, team) =>
   must(await sb.rpc('lms_make_pick', { p_league: leagueId, p_fixture: fixtureId, p_team: team }));
 
-export const wheelNotify = async (leagueId, userId) =>
-  must(await sb.rpc('lms_wheel_notify', { p_league: leagueId, p_user: userId }));
+// Penalty wheel: the admin sends a spin code, the player spins with it. The server picks and saves the outcome.
+export const wheelSendCode = async (leagueId, userId) =>
+  must(await sb.rpc('lms_wheel_send_code', { p_league: leagueId, p_user: userId }));
 
-/** The server picks the outcome and applies it. Returns the spin: { outcome 0-4, label, detail, team }. */
-export const wheelSpin = async (leagueId, userId) =>
-  must(await sb.rpc('lms_wheel_spin', { p_league: leagueId, p_user: userId }));
+/** Admin only: { [userId]: code } for codes sent and not used yet. */
+export const wheelCodes = async (leagueId) =>
+  Object.fromEntries((must(await sb.rpc('lms_wheel_codes', { p_league: leagueId })) || []).map((r) => [r.user_id, r.code]));
+
+/** Returns the spin: { outcome 0-4, label, detail, team }. */
+export const wheelSpinCode = async (code) => must(await sb.rpc('lms_wheel_spin_code', { p_code: code }));
