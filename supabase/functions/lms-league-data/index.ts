@@ -79,6 +79,8 @@ function index(): Promise<Index> {
         // Not on our plan: leave it out.
       }
     }
+    // Don't cache an empty list for a day (wrong key, plan not active yet): try again on the next call.
+    if (!leagues.length) throw new Error('footballdata.io: no English leagues readable with this key');
     return { leagues, teams };
   });
 }
