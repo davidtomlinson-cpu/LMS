@@ -1,6 +1,7 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import Game from './Game.jsx';
+import LiveFixtures from './live/LiveFixtures.jsx';
 import './global.css';
 
 // Demo switches from the design. Two ways to set them:
@@ -20,6 +21,7 @@ const props = {
 };
 
 const root = createRoot(document.getElementById('root'));
-const mount = () => root.render(<Game key={location.hash} {...props} />);
+// #live-fixtures opens the live fixtures and results search (real data, see src/live/).
+const mount = () => root.render(h === 'live-fixtures' ? <LiveFixtures /> : <Game key={location.hash} {...props} />);
 mount();
 addEventListener('hashchange', () => location.reload());
