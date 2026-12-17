@@ -20,3 +20,4 @@ button:disabled{cursor:default}
   .screen{border-radius:0 !important}
   .statusbar{visibility:hidden}
 }
+.hvrow:hover{background:rgba(255,255,255,.03)}
