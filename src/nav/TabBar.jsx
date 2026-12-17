@@ -1,5 +1,5 @@
 // Bottom tab bar (hand-written, replaces the design's placeholder shapes).
-// Every tab shows a real icon and its label. The active tab's icon sits in an orange pill.
+// A docked full-width bar: every tab shows a real icon and its label. The active tab is orange, with a marker on top.
 import React from 'react';
 
 const ICONS = {
@@ -16,24 +16,22 @@ const Icon = ({ k }) => (
 );
 
 const IDLE = '#b4b4b0';
+const ORANGE = '#ff5b1f';
 
 export default function TabBar({ tabs }) {
   return (
     <nav aria-label="Main" style={{
-      position: 'absolute', left: 16, right: 16, bottom: 28, height: 76, borderRadius: 38, background: '#1c1c1c',
-      border: '1px solid rgba(255,255,255,.1)', display: 'flex', alignItems: 'center', padding: '0 8px', zIndex: 9,
-      boxShadow: '0 10px 30px rgba(0,0,0,.55)',
+      position: 'absolute', left: 0, right: 0, bottom: 0, height: 88, background: '#161616',
+      borderTop: '1px solid rgba(255,255,255,.1)', display: 'flex', alignItems: 'flex-start', padding: '0 8px 20px', zIndex: 9,
     }}>
       {tabs.map((t) => (
         <button key={t.key} onClick={t.onClick} aria-current={t.active ? 'page' : undefined} style={{
-          flex: 1, height: 64, padding: 0, border: 0, background: 'transparent', cursor: 'pointer',
+          flex: 1, height: 66, padding: 0, border: 0, background: 'transparent', cursor: 'pointer', position: 'relative',
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4,
-          color: t.active ? '#f5f5f4' : IDLE, font: '600 11.5px Geist,sans-serif', letterSpacing: '0.01em',
+          color: t.active ? ORANGE : IDLE, font: '600 11.5px Geist,sans-serif', letterSpacing: '0.01em', transition: 'color .2s',
         }}>
-          <span style={{
-            width: 56, height: 32, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center',
-            background: t.active ? '#ff5b1f' : 'transparent', color: t.active ? '#fff' : IDLE, transition: 'background .2s',
-          }}><Icon k={t.key} /></span>
+          <span style={{ position: 'absolute', top: 0, width: 28, height: 3, borderRadius: '0 0 2px 2px', background: t.active ? ORANGE : 'transparent' }} />
+          <Icon k={t.key} />
           <span>{t.label}</span>
         </button>
       ))}
