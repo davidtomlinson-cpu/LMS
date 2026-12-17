@@ -31,9 +31,19 @@ create a league (they're its admin) or join one with its 6-character code. Invit
   saves it: lose a life, a random unused team from that gameweek, the lowest-placed unused team in the Premier League
   table, a £5 fine (keeps their place, £5 on the pot) or no action. Every result goes on the league's penalty wheel
   board, which everyone in the league can see. A missed pick nobody spins for before the results are in costs a life.
+  The admin can also send any player still in (themselves included) a spin code at any time, with an optional
+  reason ("Send a spin code" on the wheel screen). That spin counts for the gameweek open for picks when it's spun:
+  a life comes off straight away, a random or bottom-club team replaces their pick and is locked in, a fine goes on
+  the pot. One admin spin per player per gameweek.
 - Leagues can be joined until their first gameweek's deadline.
 - **No payments.** The entry fee is shown for information and the organiser collects it.
-- Still demo-only inside real leagues: chat (not saved) and the darts cup (hidden). Cup leagues
+- **Gameweek chat** (`src/chat/GameweekChat.jsx`, opened from the chat card on the league table): each league has a
+  separate chat for every gameweek, saved in `chat_messages` and visible only to that league's members (row level
+  security). New messages and reactions arrive live through Supabase Realtime. Tap a message to reply to it or react
+  with an emoji; the smiley adds emojis while typing and the camera sends a photo (shrunk in the browser, stored in the
+  private `chat-photos` bucket, shown through short-lived links). Spin codes and penalty wheel results post into that
+  gameweek's chat on their own (a trigger on `wheel_spins`).
+- Still demo-only inside real leagues: the darts cup (hidden). Cup leagues
   currently play like Classic (no head-to-head draw yet).
 
 Code: `src/auth/AuthGate.jsx` (sign-in), `src/backend/data.js` (queries), `src/RealGame.jsx` (swaps the demo data in
@@ -56,7 +66,7 @@ Demo join codes: OFF1CE, LIVES3, CUPF26. Without the Supabase settings below the
 ## What's not real yet
 
 In the demo, everything is in-browser data. In the real game there are no payments (the demo's card form is a
-mock), no saved chat and no push notifications yet.
+mock), and no push notifications yet.
 
 ## Live fixtures and results
 

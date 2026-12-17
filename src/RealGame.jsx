@@ -5,12 +5,16 @@
 // Premier League gameweek. Only the actions that save something (create, join, pick) and the values built from
 // demo constants are replaced in renderVals(); everything else is the design's own code.
 //
-// Still demo-only inside a real league: chat (not saved) and the darts cup (not shown).
+// Gameweek chat is its own screen (src/chat/GameweekChat.jsx). Still demo-only inside a real league: the darts cup
+// (not shown).
 // No payments: the entry fee is information only and the organiser collects it.
 import React from 'react';
 import Game from './Game.jsx';
 import { clock, createLeague, dayName, joinLeague, loadGame, lookupLeague, makePick, message, shortTime, syncGameweeks } from './backend/data.js';
 import PenaltyWheel from './wheel/PenaltyWheel.jsx';
+import GameweekChat from './chat/GameweekChat.jsx';
+import { chatSummary, gameweekId } from './chat/chatData.js';
+import PickHistory from './history/PickHistory.jsx';
 import Device from './Device.jsx';
 
 const ini = (n) => n.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).map((x) => x[0]).join('').slice(0, 2).toUpperCase() || '?';
@@ -71,17 +75,64 @@ export default class RealGame extends Game {
     }
   }
 
+  // ---- Gameweek chat. The chat a league opens on: the open gameweek once it has started, else its first gameweek.
+  chatNow(L) {
+    const s = this.state;
+    if (!L?.startNum) return null;
+    const cur = s.gw?.number ?? s.wheelGw?.number ?? L.startNum;
+    return Math.max(cur, L.startNum);
+  }
+
+  // The chat card on the league table shows the latest message: fetched when the table opens or the league changes.
+  componentDidUpdate(pp, ps) {
+    super.componentDidUpdate(pp, ps);
+    const s = this.state;
+    const L = s.leagues.find((l) => l.code === s.active);
+    const gw = this.chatNow(L);
+    const key = s.screen === 'table' && L && gw ? `${L.id}:${gw}` : null;
+    if (!key || (key === this._sumKey && ps?.screen === 'table')) { this._sumKey = key; return; }
+    this._sumKey = key;
+    gameweekId(s.gw?.season ?? s.wheelGw?.season, gw)
+      .then((id) => (id ? chatSummary(L.id, id) : null))
+      .then((sum) => sum && this.setState((st) => ({ chatSum: { ...st.chatSum, [L.code]: { ...sum, gw } } })))
+      .catch(() => {});
+  }
+
   render() {
     const s = this.state;
     const L = s.leagues.find((l) => l.code === s.active);
+    if (s.screen === 'chat' && L) {
+      const now = this.chatNow(L);
+      const nums = [];
+      for (let n = now; n >= L.startNum; n--) nums.push(n);
+      return (
+        <Device>
+          <GameweekChat key={L.code} league={L} me={{ id: this.props.user.id, name: s.me || 'You' }}
+            season={s.gw?.season ?? s.wheelGw?.season} gwNums={nums} initialGw={s.chatGw && nums.includes(s.chatGw) ? s.chatGw : now}
+            openGw={s.gw} onBack={() => this.go('table')} flash={(t) => this.flash(t)} />
+          {s.toast && <div style={{ position: 'absolute', left: 16, right: 16, top: 56, zIndex: 50, borderRadius: 18, background: '#f5f5f4', color: '#111', padding: '14px 18px', font: '500 14px Geist,sans-serif' }}>{s.toast}</div>}
+        </Device>
+      );
+    }
     if (s.screen === 'wheel' && L) {
       return (
         <Device>
-          <PenaltyWheel key={L.code} league={L} gw={s.wheelGw?.number} initialCode={s.spinCode || ''} flash={(t) => this.flash(t)}
+          <PenaltyWheel key={L.code} league={L} gw={s.wheelGw?.number} openGw={s.gw?.number} initialCode={s.spinCode || ''} flash={(t) => this.flash(t)}
             onBack={() => this.go('table')} onChanged={() => this.refresh()} />
           {s.toast && <div style={{ position: 'absolute', left: 16, right: 16, top: 56, zIndex: 40, borderRadius: 18, background: '#f5f5f4', color: '#111', padding: '14px 18px', font: '500 14px Geist,sans-serif' }}>{s.toast}</div>}
         </Device>
       );
+    }
+    if (s.screen === 'player' && L && s.player) {
+      const me = s.player === this.props.user.id;
+      const r = me ? { uid: s.player, name: (s.me || 'You') + ' (you)', lost: L.meLost || 0, isMe: true } : L.roster.find((x) => x.uid === s.player);
+      if (r) {
+        return (
+          <Device>
+            <PickHistory key={L.code + r.uid} league={L} player={r} openGw={s.gw?.number} passed={s.now >= this.deadline} onBack={() => this.go('table')} />
+          </Device>
+        );
+      }
     }
     return super.render();
   }
@@ -248,7 +299,7 @@ export default class RealGame extends Game {
       label: 'GW' + g, live: g === open, onClick: () => this.setState({ gwSel: g }),
       bg: g === sel ? '#f5f5f4' : 'transparent', fg: g === sel ? '#111' : '#c9c9c6', border: g === sel ? '#f5f5f4' : '#2a2a2a',
     }));
-    const everyone = L.code ? [{ uid: this.props.user.id, name: (s.me || 'You') + ' (you)', isMe: true }, ...L.roster] : [];
+    const everyone = L.code ? [{ uid: this.props.user.id, name: (s.me || 'You') + ' (you)', isMe: true, lost: L.meLost || 0 }, ...L.roster] : [];
     const gwRows = [];
     const tally = {};
     for (const r of everyone) {
@@ -286,18 +337,37 @@ export default class RealGame extends Game {
     v.gwShown = !v.gwHidden;
     v.myGwPick = pk ? pk.name : 'none made';
 
+    // ---- Pick history: tap anyone on the table to see every pick they've made, won or lost a life on.
+    const history = (r) => () => this.setState({ player: r.uid }, () => this.go('player'));
+    const stillIn = everyone.filter((r) => r.lost < lives);
+    const knocked = everyone.filter((r) => r.lost >= lives);
+    v.aliveRows = v.aliveRows.map((row, i) => ({ ...row, onClick: stillIn[i] && history(stillIn[i]) }));
+    v.outRows = v.outRows.map((row, i) => ({ ...row, onClick: knocked[i] && history(knocked[i]) }));
+
     // ---- Penalty wheel: its own screen (src/wheel/PenaltyWheel.jsx). The design's card on the table opens it, for
     // everyone: the admin sends spin codes, a player with a missed pick spins, and all see the board.
     const cases = L.cases || [];
-    v.adminHasCases = !!(L.started && L.code);
+    // Always shown: the admin can send any player a spin code at any time, and everyone can see the board.
+    v.adminHasCases = !!L.code;
     v.caseCount = L.myCase ? 'You have a penalty spin'
       : L.admin && cases.length ? (cases.length === 1 ? '1 player needs a spin code' : `${cases.length} players need spin codes`)
-        : 'Penalty wheel board';
+        : L.admin ? 'Send a spin code' : 'Penalty wheel board';
+    v.caseSub = L.admin ? 'Send any player a penalty spin' : 'Missed picks and penalties';
     v.goWheel = () => this.go('wheel');
     v.leagueCards = v.leagueCards.map((c, i) => s.leagues[i].myCase ? { ...c, status: 'Penalty spin waiting', statusColor: '#ff5b1f' } : c);
     v.hasWheelLog = false; // the board lives on the wheel screen now
 
-    // Chat isn't saved yet, and there's no darts cup for real leagues.
+    // ---- Gameweek chat: its own screen (see render()). The table's chat card shows the latest message.
+    const chatGw = this.chatNow(L);
+    v.goChat = () => this.setState({ chatGw }, () => this.go('chat'));
+    const sum = s.chatSum?.[L.code];
+    const last = sum && sum.gw === chatGw ? sum.last : null;
+    const lastWho = last && (last.kind !== 'user' ? 'Wheel' : last.user_id === this.props.user.id ? 'You'
+      : (L.roster.find((r) => r.uid === last.user_id)?.name || 'Player').split(' ')[0]);
+    v.chatPreview = last ? `${lastWho}: ${last.kind !== 'user' ? last.body.split('\n')[0] : last.body.trim() || '📷 Photo'}` : 'No messages yet. Say hello.';
+    v.chatCount = String(sum && sum.gw === chatGw ? sum.count : 0);
+
+    // No darts cup for real leagues.
     v.hasDarts = false;
     return v;
   }
