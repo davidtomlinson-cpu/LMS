@@ -16,8 +16,9 @@ drop policy "members post as themselves" on public.chat_messages;
 create policy "members post as themselves" on public.chat_messages for insert to authenticated
   with check (
     user_id = (select auth.uid()) and public.lms_is_member(league_id)
-    and (reply_to is null or exists (
-      select 1 from public.chat_messages m where m.id = reply_to and m.league_id = chat_messages.league_id
+    -- Qualify chat_messages.reply_to: a bare reply_to inside the subquery would mean m.reply_to.
+    and (chat_messages.reply_to is null or exists (
+      select 1 from public.chat_messages m where m.id = chat_messages.reply_to and m.league_id = chat_messages.league_id
         and m.gameweek_id = chat_messages.gameweek_id))
     and (image_path is null or image_path like league_id::text || '/' || (select auth.uid())::text || '/%'));
 grant insert (league_id, gameweek_id, body, reply_to, image_path) on public.chat_messages to authenticated;
@@ -40,7 +41,7 @@ create policy "members read" on public.chat_reactions for select to authenticate
 create policy "members react as themselves" on public.chat_reactions for insert to authenticated
   with check (
     user_id = (select auth.uid()) and public.lms_is_member(league_id)
-    and exists (select 1 from public.chat_messages m where m.id = message_id and m.league_id = chat_reactions.league_id));
+    and exists (select 1 from public.chat_messages m where m.id = chat_reactions.message_id and m.league_id = chat_reactions.league_id));
 create policy "take back your own" on public.chat_reactions for delete to authenticated
   using (user_id = (select auth.uid()));
 grant select, delete on public.chat_reactions to authenticated;
