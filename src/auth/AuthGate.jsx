@@ -2,23 +2,11 @@
 // Signed out: the sign-in screen, styled like the design's Welcome screen. Signed in: the game with saved data.
 import React, { useEffect, useState } from 'react';
 import RealGame from '../RealGame.jsx';
+import Device from '../Device.jsx';
 import { ensureProfile, message, sb } from '../backend/data.js';
 
 const ORANGE = '#ff5b1f';
 const here = () => `${location.origin}${location.pathname}`;
-
-/** The design's phone frame (full screen on a real phone, see global.css). */
-export function Device({ children }) {
-  return (
-    <div className="stage" style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '40px 20px' }}>
-      <div className="device" style={{ width: 390, height: 844, borderRadius: 56, background: '#050505', padding: 10, boxShadow: '0 40px 90px rgba(0,0,0,.22),0 0 0 1.5px #2a2a2a', flex: 'none' }}>
-        <div className="screen" style={{ position: 'relative', width: '100%', height: '100%', borderRadius: 46, overflow: 'hidden', background: '#111', color: '#f5f5f4' }}>
-          {children}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 const field = {
   height: 56, borderRadius: 18, border: '1.5px solid #262626', background: '#1a1a1a', color: '#f5f5f4',
@@ -140,7 +128,9 @@ export default function AuthGate() {
   const [profile, setProfile] = useState(null);
   const [recovering, setRecovering] = useState(false);
   const [err, setErr] = useState(null);
-  const joinCode = (new URLSearchParams(location.search).get('join') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || null;
+  const param = (k) => (new URLSearchParams(location.search).get(k) || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6) || null;
+  const joinCode = param('join');
+  const spinCode = param('spin');
 
   useEffect(() => {
     sb.auth.getSession().then(({ data }) => setSession(data.session));
@@ -165,7 +155,7 @@ export default function AuthGate() {
   return (
     <>
       <SignOut name={profile.display_name} />
-      <RealGame key={uid} user={session.user} profile={profile} joinCode={joinCode} deadline="Before deadline" darts="Entries open" />
+      <RealGame key={uid} user={session.user} profile={profile} joinCode={joinCode} spinCode={spinCode} deadline="Before deadline" darts="Entries open" />
     </>
   );
 }

@@ -9,7 +9,9 @@
 // No payments: the entry fee is information only and the organiser collects it.
 import React from 'react';
 import Game from './Game.jsx';
-import { clock, createLeague, dayName, joinLeague, loadGame, lookupLeague, makePick, message, shortTime, syncGameweeks, wheelNotify, wheelSpin } from './backend/data.js';
+import { clock, createLeague, dayName, joinLeague, loadGame, lookupLeague, makePick, message, shortTime, syncGameweeks } from './backend/data.js';
+import PenaltyWheel from './wheel/PenaltyWheel.jsx';
+import Device from './Device.jsx';
 
 const ini = (n) => n.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).map((x) => x[0]).join('').slice(0, 2).toUpperCase() || '?';
 const inviteLink = (code) => `${location.origin}${location.pathname}?join=${code}`;
@@ -20,7 +22,14 @@ export default class RealGame extends Game {
 
   applyPreview() {
     this.setState({ me: this.props.profile.display_name, screen: 'home', leagues: [], active: null, picks: {}, loading: true });
-    this.refresh().then(() => {
+    this.refresh().then((d) => {
+      const spin = this.props.spinCode;
+      if (spin) {
+        history.replaceState(null, '', location.pathname + location.hash);
+        const L = (d?.leagues || []).find((l) => l.myCase);
+        if (L) this.setState({ active: L.code, spinCode: spin }, () => this.go('wheel'));
+        else this.flash('No penalty spin waiting for you.');
+      }
       const code = this.props.joinCode;
       if (code) {
         history.replaceState(null, '', location.pathname + location.hash);
@@ -36,9 +45,10 @@ export default class RealGame extends Game {
       const d = await loadGame(this.props.user.id);
       if (d.openGw) this.deadline = +new Date(d.openGw.deadline);
       this.setState((st) => ({
-        loading: false, gw: d.openGw, fx: d.fixtures, upcoming: d.upcoming, leagues: d.leagues, picks: d.myPicks,
+        loading: false, gw: d.openGw, wheelGw: d.wheelGw, fx: d.fixtures, upcoming: d.upcoming, leagues: d.leagues, picks: d.myPicks,
         active: focus || (d.leagues.some((l) => l.code === st.active) ? st.active : d.leagues[0]?.code ?? null),
       }));
+      return d;
     } catch (e) {
       this.setState({ loading: false });
       this.flash(message(e));
@@ -59,6 +69,21 @@ export default class RealGame extends Game {
     } catch (e) {
       this.setState({ look: { code, row: null } });
     }
+  }
+
+  render() {
+    const s = this.state;
+    const L = s.leagues.find((l) => l.code === s.active);
+    if (s.screen === 'wheel' && L) {
+      return (
+        <Device>
+          <PenaltyWheel key={L.code} league={L} gw={s.wheelGw?.number} initialCode={s.spinCode || ''} flash={(t) => this.flash(t)}
+            onBack={() => this.go('table')} onChanged={() => this.refresh()} />
+          {s.toast && <div style={{ position: 'absolute', left: 16, right: 16, top: 56, zIndex: 40, borderRadius: 18, background: '#f5f5f4', color: '#111', padding: '14px 18px', font: '500 14px Geist,sans-serif' }}>{s.toast}</div>}
+        </Device>
+      );
+    }
+    return super.render();
   }
 
   renderVals() {
@@ -208,7 +233,7 @@ export default class RealGame extends Game {
     const share = (code_, name) => {
       const text = `Join ${name} on LMS with code ${code_}: ${inviteLink(code_)}`;
       if (navigator.share) navigator.share({ text }).catch(() => {});
-      else { try { navigator.clipboard.writeText(text); } catch (e) { /* ignore */ } this.flash('Invite link copied'); }
+      else { navigator.clipboard?.writeText(text).catch(() => {}); this.flash('Invite link copied'); }
     };
     v.shareCode = () => share(L.code, L.name);
     v.shareNew = () => share(c.code, v.cNameShown || 'my league');
@@ -261,49 +286,16 @@ export default class RealGame extends Game {
     v.gwShown = !v.gwHidden;
     v.myGwPick = pk ? pk.name : 'none made';
 
-    // ---- Penalty wheel. After a deadline, players still in with no pick are cases for the admin. The server picks
-    // the outcome and saves it; the wheel then spins to it. A missed pick nobody spins for costs a life at results.
-    const W = s.wheel;
+    // ---- Penalty wheel: its own screen (src/wheel/PenaltyWheel.jsx). The design's card on the table opens it, for
+    // everyone: the admin sends spin codes, a player with a missed pick spins, and all see the board.
     const cases = L.cases || [];
-    const cur = cases[Math.min(W.sel, cases.length - 1)];
-    const wheelOpen = !!(L.admin && L.started && L.status === 'open');
-    v.adminHasCases = wheelOpen;
-    v.caseCount = cases.length ? v.caseCount : 'No decisions waiting';
-    v.notifyBefore = cur ? `${cur.name} missed their GW${cur.gw} pick. The admin is about to spin the penalty wheel. Result to follow.` : '';
-    v.notifyLeague = async () => {
-      if (!cur) return;
-      try {
-        await wheelNotify(L.id, cur.uid);
-        await this.refresh();
-        this.sendPush({ league: L.name, title: 'Wheel spin coming for ' + cur.name, body: `${cur.name} missed their GW${cur.gw} pick. The admin is spinning the wheel now.` });
-      } catch (e) {
-        this.flash(message(e));
-      }
-    };
-    v.spin = async () => {
-      if (W.spinning || !cur || !cur.notified) return;
-      this.setState({ wheel: { ...W, spinning: true } });
-      try {
-        const r = await wheelSpin(L.id, cur.uid);
-        const i = r.outcome;
-        const center = i * 72 + 36 + (Math.random() * 40 - 20);
-        const target = (360 - center + 360) % 360;
-        const rot = W.rot + 1800 + ((target - (W.rot % 360)) + 360) % 360;
-        this.setState({ wheel: { ...W, rot, spinning: true } });
-        setTimeout(() => {
-          this.setState((st) => ({ wheel: { ...st.wheel, spinning: false, result: { i, label: r.label, detail: r.detail, team: r.team } } }));
-          this.sendPush({ league: L.name, title: 'Wheel result: ' + r.label, body: r.detail });
-        }, 4300);
-      } catch (e) {
-        this.setState({ wheel: { ...W, spinning: false } });
-        this.flash(message(e));
-      }
-    };
-    // The result is already saved and everyone in the league sees it in Wheel Decisions on the table.
-    v.applyWheel = () => {
-      this.setState((st) => ({ wheel: { ...st.wheel, result: null, sel: 0 } }));
-      this.refresh();
-    };
+    v.adminHasCases = !!(L.started && L.code);
+    v.caseCount = L.myCase ? 'You have a penalty spin'
+      : L.admin && cases.length ? (cases.length === 1 ? '1 player needs a spin code' : `${cases.length} players need spin codes`)
+        : 'Penalty wheel board';
+    v.goWheel = () => this.go('wheel');
+    v.leagueCards = v.leagueCards.map((c, i) => s.leagues[i].myCase ? { ...c, status: 'Penalty spin waiting', statusColor: '#ff5b1f' } : c);
+    v.hasWheelLog = false; // the board lives on the wheel screen now
 
     // Chat isn't saved yet, and there's no darts cup for real leagues.
     v.hasDarts = false;
