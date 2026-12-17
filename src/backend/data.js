@@ -56,7 +56,7 @@ export async function loadGame(uid) {
       .select('league_id, user_id, lives_lost, joined_at, profiles(display_name), leagues(id, code, name, format, lives, fee, pot, status, admin_id, start_gameweek_id, created_at)')
       .then(must),
     sb.from('picks').select('league_id, user_id, gameweek_id, fixture_id, team, result, source').then(must),
-    sb.from('wheel_spins').select('league_id, gameweek_id, user_id, reason, notified_at, outcome, label, detail, team, spun_at').order('notified_at', { ascending: false }).then(must),
+    sb.from('wheel_spins').select('league_id, gameweek_id, user_id, kind, reason, notified_at, outcome, label, detail, team, spun_at').order('notified_at', { ascending: false }).then(must),
   ]);
   const gwById = Object.fromEntries(gws.map((g) => [g.id, g]));
   const openGw = gws.find((g) => +new Date(g.deadline) > now) || null;
@@ -106,16 +106,19 @@ export async function loadGame(uid) {
     if (wheelGw && wheelGw.season === start.season && wheelGw.number >= start.number && !finished) {
       for (const m of members) {
         if (m.lives_lost >= lg.lives || lp.some((p) => p.user_id === m.user_id && p.gameweek_id === wheelGw.id)) continue;
-        const sp = ls.find((x) => x.user_id === m.user_id && x.gameweek_id === wheelGw.id);
+        const sp = ls.find((x) => x.kind !== 'admin' && x.user_id === m.user_id && x.gameweek_id === wheelGw.id);
         if (sp?.spun_at) continue;
-        cases.push({ uid: m.user_id, name: nameOf(m.user_id), reason: `Missed GW${wheelGw.number} pick`, notified: !!sp, gw: wheelGw.number });
+        cases.push({ uid: m.user_id, name: nameOf(m.user_id), reason: `Missed GW${wheelGw.number} pick`, notified: !!sp, gw: wheelGw.number, kind: 'missed' });
       }
     }
     const log = ls.filter((x) => x.spun_at).map((x) => ({ name: nameOf(x.user_id), reason: x.reason, label: x.label, detail: x.detail }));
     // The league's penalty wheel board: every spin, newest first.
     const board = ls.filter((x) => x.spun_at).sort((a, b) => b.spun_at.localeCompare(a.spun_at))
-      .map((x) => ({ name: nameOf(x.user_id), gw: gwById[x.gameweek_id]?.number, label: x.label, detail: x.detail, outcome: x.outcome, at: x.spun_at, mine: x.user_id === uid }));
-    const myCase = cases.find((c) => c.uid === uid) || null;
+      .map((x) => ({ name: nameOf(x.user_id), gw: gwById[x.gameweek_id]?.number, reason: x.reason, label: x.label, detail: x.detail, outcome: x.outcome, at: x.spun_at, mine: x.user_id === uid }));
+    // A spin the admin sent this player (any reason, any time), waiting to be spun.
+    const myPenalty = ls.find((x) => x.kind === 'admin' && x.user_id === uid && !x.spun_at);
+    const myCase = cases.find((c) => c.uid === uid)
+      || (myPenalty && !(me.lives_lost >= lg.lives) ? { uid, reason: myPenalty.reason, notified: true, gw: openGw?.number, kind: 'admin' } : null);
     const fines = 5 * ls.filter((x) => x.outcome === 3).length;
 
     const adminName = members.find((m) => m.user_id === lg.admin_id)?.profiles?.display_name || '';
@@ -131,6 +134,9 @@ export async function loadGame(uid) {
       start: `GW${start.number}`, startNum: start.number, started, round, status: lg.status,
       admin: lg.admin_id === uid, paid: true, log, fines, cases, board, myCase,
       meLost: me.lives_lost, meNote: note(me), meOut: me.lives_lost >= lg.lives,
+      // Everyone still in, you included: the admin can send any of them a spin code.
+      alive: members.filter((m) => m.lives_lost < lg.lives)
+        .map((m) => ({ uid: m.user_id, name: m.profiles?.display_name || 'Player', isMe: m.user_id === uid })),
       roster: members.filter((m) => m.user_id !== uid)
         .map((m) => ({ uid: m.user_id, name: m.profiles?.display_name || 'Player', lost: m.lives_lost, note: note(m) })),
       players: members.length, meUsed,
@@ -164,6 +170,20 @@ export const wheelSendCode = async (leagueId, userId) =>
 /** Admin only: { [userId]: code } for codes sent and not used yet. */
 export const wheelCodes = async (leagueId) =>
   Object.fromEntries((must(await sb.rpc('lms_wheel_codes', { p_league: leagueId })) || []).map((r) => [r.user_id, r.code]));
+
+// Admin: send any player still in a spin code, any time. Applies to the gameweek open for picks when they spin.
+export const wheelSendPenalty = async (leagueId, userId, reason) =>
+  must(await sb.rpc('lms_wheel_send_penalty', { p_league: leagueId, p_user: userId, p_reason: reason || null }));
+
+// Admin: every unused code, both kinds: { missed: { uid: code }, admin: { uid: { code, reason } } }.
+export const wheelPending = async (leagueId) => {
+  const out = { missed: {}, admin: {} };
+  for (const r of must(await sb.rpc('lms_wheel_pending', { p_league: leagueId })) || []) {
+    if (r.kind === 'admin') out.admin[r.user_id] = { code: r.code, reason: r.reason };
+    else out.missed[r.user_id] = r.code;
+  }
+  return out;
+};
 
 /** Returns the spin: { outcome 0-4, label, detail, team }. */
 export const wheelSpinCode = async (code) => must(await sb.rpc('lms_wheel_spin_code', { p_code: code }));

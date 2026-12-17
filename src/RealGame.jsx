@@ -14,6 +14,7 @@ import { clock, createLeague, dayName, joinLeague, loadGame, lookupLeague, makeP
 import PenaltyWheel from './wheel/PenaltyWheel.jsx';
 import GameweekChat from './chat/GameweekChat.jsx';
 import { chatSummary, gameweekId } from './chat/chatData.js';
+import PickHistory from './history/PickHistory.jsx';
 import Device from './Device.jsx';
 
 const ini = (n) => n.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).map((x) => x[0]).join('').slice(0, 2).toUpperCase() || '?';
@@ -116,11 +117,22 @@ export default class RealGame extends Game {
     if (s.screen === 'wheel' && L) {
       return (
         <Device>
-          <PenaltyWheel key={L.code} league={L} gw={s.wheelGw?.number} initialCode={s.spinCode || ''} flash={(t) => this.flash(t)}
+          <PenaltyWheel key={L.code} league={L} gw={s.wheelGw?.number} openGw={s.gw?.number} initialCode={s.spinCode || ''} flash={(t) => this.flash(t)}
             onBack={() => this.go('table')} onChanged={() => this.refresh()} />
           {s.toast && <div style={{ position: 'absolute', left: 16, right: 16, top: 56, zIndex: 40, borderRadius: 18, background: '#f5f5f4', color: '#111', padding: '14px 18px', font: '500 14px Geist,sans-serif' }}>{s.toast}</div>}
         </Device>
       );
+    }
+    if (s.screen === 'player' && L && s.player) {
+      const me = s.player === this.props.user.id;
+      const r = me ? { uid: s.player, name: (s.me || 'You') + ' (you)', lost: L.meLost || 0, isMe: true } : L.roster.find((x) => x.uid === s.player);
+      if (r) {
+        return (
+          <Device>
+            <PickHistory key={L.code + r.uid} league={L} player={r} openGw={s.gw?.number} passed={s.now >= this.deadline} onBack={() => this.go('table')} />
+          </Device>
+        );
+      }
     }
     return super.render();
   }
@@ -287,7 +299,7 @@ export default class RealGame extends Game {
       label: 'GW' + g, live: g === open, onClick: () => this.setState({ gwSel: g }),
       bg: g === sel ? '#f5f5f4' : 'transparent', fg: g === sel ? '#111' : '#c9c9c6', border: g === sel ? '#f5f5f4' : '#2a2a2a',
     }));
-    const everyone = L.code ? [{ uid: this.props.user.id, name: (s.me || 'You') + ' (you)', isMe: true }, ...L.roster] : [];
+    const everyone = L.code ? [{ uid: this.props.user.id, name: (s.me || 'You') + ' (you)', isMe: true, lost: L.meLost || 0 }, ...L.roster] : [];
     const gwRows = [];
     const tally = {};
     for (const r of everyone) {
@@ -325,13 +337,22 @@ export default class RealGame extends Game {
     v.gwShown = !v.gwHidden;
     v.myGwPick = pk ? pk.name : 'none made';
 
+    // ---- Pick history: tap anyone on the table to see every pick they've made, won or lost a life on.
+    const history = (r) => () => this.setState({ player: r.uid }, () => this.go('player'));
+    const stillIn = everyone.filter((r) => r.lost < lives);
+    const knocked = everyone.filter((r) => r.lost >= lives);
+    v.aliveRows = v.aliveRows.map((row, i) => ({ ...row, onClick: stillIn[i] && history(stillIn[i]) }));
+    v.outRows = v.outRows.map((row, i) => ({ ...row, onClick: knocked[i] && history(knocked[i]) }));
+
     // ---- Penalty wheel: its own screen (src/wheel/PenaltyWheel.jsx). The design's card on the table opens it, for
     // everyone: the admin sends spin codes, a player with a missed pick spins, and all see the board.
     const cases = L.cases || [];
-    v.adminHasCases = !!(L.started && L.code);
+    // Always shown: the admin can send any player a spin code at any time, and everyone can see the board.
+    v.adminHasCases = !!L.code;
     v.caseCount = L.myCase ? 'You have a penalty spin'
       : L.admin && cases.length ? (cases.length === 1 ? '1 player needs a spin code' : `${cases.length} players need spin codes`)
-        : 'Penalty wheel board';
+        : L.admin ? 'Send a spin code' : 'Penalty wheel board';
+    v.caseSub = L.admin ? 'Send any player a penalty spin' : 'Missed picks and penalties';
     v.goWheel = () => this.go('wheel');
     v.leagueCards = v.leagueCards.map((c, i) => s.leagues[i].myCase ? { ...c, status: 'Penalty spin waiting', statusColor: '#ff5b1f' } : c);
     v.hasWheelLog = false; // the board lives on the wheel screen now
