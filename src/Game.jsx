@@ -92,7 +92,7 @@ export default class Game extends React.Component {
     const s=this.state,c=s.c,me=s.me;
     const L=s.leagues.find(l=>l.code===s.active)||{};
     const scr=s.screen;
-    const tab=(k,label,radius)=>({label,radius,active:scr===k,bg:scr===k?'#ff5b1f':'transparent',fg:scr===k?'#fff':'#9a9a97',pad:scr===k?'20px':'0',onClick:()=>this.go(k)});
+    const tab=(k,label)=>({key:k,label,active:scr===k,onClick:()=>this.go(k)});
     // home
     const needPick=s.leagues.filter(l=>l.started&&!s.picks[l.code]).length;
     const leagueCards=s.leagues.map(l=>{const p=s.picks[l.code];return {name:l.name,format:l.format,admin:l.admin,
@@ -268,7 +268,7 @@ export default class Game extends React.Component {
       aliveRows,outRows,hasOut:outRows.length>0,outCount:String(outRows.length),rules,
       codeChars:(L.code||'').split(''),copyCode:()=>this.copy(L.code),shareCode:()=>this.flash(`Invite ready: "Join ${L.name} on LMS with code ${L.code}"`),
       toast:!!s.toast,toastText:s.toast,
-      tabs:[tab('home','Home','5px'),tab('pick','Pick','9px'),tab('fixtures','Fixtures','2px 9px'),tab('table','Table','2px')]
+      tabs:[tab('home','Home'),tab('pick','Pick'),tab('fixtures','Fixtures'),tab('table','Table')]
     };
   }
 }
