@@ -1,11 +1,12 @@
 // The penalty wheel for real leagues. Hand-written, not generated, in the design's style.
 //
-//   Admin:  sees who missed a pick after the deadline and sends each of them a spin code.
+//   Admin:  sends a spin code to anyone who missed a pick after the deadline, and can send any player still in
+//           (themselves included) a spin code at any time, with a reason. That one applies to the open gameweek.
 //   Player: enters the spin code from their admin and spins. The server picks the outcome and saves it.
 //   Everyone in the league: the penalty wheel board, with every result.
 // A missed pick nobody spins for before the gameweek's results are in still costs a life.
 import React, { useEffect, useState } from 'react';
-import { message, wheelCodes, wheelSendCode, wheelSpinCode } from '../backend/data.js';
+import { message, wheelPending, wheelSendCode, wheelSendPenalty, wheelSpinCode } from '../backend/data.js';
 
 const ORANGE = '#ff5b1f';
 const OUTCOMES = ['Lose a life', 'Random pick', 'Bottom club pick', '£5 fine', 'No action'];
@@ -48,8 +49,9 @@ function Wheel({ rot }) {
   );
 }
 
-export default function PenaltyWheel({ league: L, gw, onBack, onChanged, flash, initialCode = '' }) {
-  const [codes, setCodes] = useState({});
+export default function PenaltyWheel({ league: L, gw, openGw, onBack, onChanged, flash, initialCode = '' }) {
+  const [pending, setPending] = useState({ missed: {}, admin: {} });
+  const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(null);
   const [code, setCode] = useState(initialCode);
   const [rot, setRot] = useState(0);
@@ -59,8 +61,9 @@ export default function PenaltyWheel({ league: L, gw, onBack, onChanged, flash, 
   const mine = L.myCase;
 
   useEffect(() => {
-    if (L.admin) wheelCodes(L.id).then(setCodes, () => {});
-  }, [L.id, L.admin, cases.length]);
+    if (L.admin) wheelPending(L.id).then(setPending, () => {});
+  }, [L.id, L.admin, cases.length, (L.board || []).length]);
+  const codes = pending.missed;
 
   const shareCode = (c, k) => {
     const link = `${location.origin}${location.pathname}?spin=${k}`;
@@ -73,8 +76,32 @@ export default function PenaltyWheel({ league: L, gw, onBack, onChanged, flash, 
     setBusy(c.uid);
     try {
       const k = await wheelSendCode(L.id, c.uid);
-      setCodes((x) => ({ ...x, [c.uid]: k }));
+      setPending((x) => ({ ...x, missed: { ...x.missed, [c.uid]: k } }));
       shareCode(c, k);
+      onChanged();
+    } catch (e) {
+      flash(message(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const sharePenalty = (p, k, why) => {
+    const link = `${location.origin}${location.pathname}?spin=${k}`;
+    const text = `${p.name}, you've got a penalty wheel spin in ${L.name}${why ? ` (${why})` : ''}. Your spin code is ${k}. Spin it here: ${link}`;
+    if (navigator.share) navigator.share({ text }).catch(() => {});
+    else { navigator.clipboard?.writeText(text).catch(() => {}); flash(`Spin code for ${p.name} copied`); }
+  };
+
+  const sendPenalty = async (p) => {
+    setBusy('p' + p.uid);
+    try {
+      const why = reason.trim();
+      const k = await wheelSendPenalty(L.id, p.uid, why);
+      setPending((x) => ({ ...x, admin: { ...x.admin, [p.uid]: { code: k, reason: why || x.admin[p.uid]?.reason || '' } } }));
+      setReason('');
+      if (!p.isMe) sharePenalty(p, k, why);
+      else { setCode(k); flash('Spin code made. Scroll up to spin it.'); }
       onChanged();
     } catch (e) {
       flash(message(e));
@@ -110,7 +137,7 @@ export default function PenaltyWheel({ league: L, gw, onBack, onChanged, flash, 
         <span style={{ font: '500 15px Geist,sans-serif', color: ORANGE }}>{L.name} · Penalty wheel</span>
       </div>
       <div style={{ font: '700 40px/1.02 Geist,sans-serif', letterSpacing: '-0.03em' }}>Spin The<br />Wheel</div>
-      <div style={body}>Miss a pick and your admin sends you a spin code. Spin it yourself. The result is final and goes on the league's board.</div>
+      <div style={body}>Miss a pick, or get a penalty from your admin, and they send you a spin code. Spin it yourself. The result is final and goes on the league's board.</div>
 
       {/* The player's own spin */}
       {(mine || result) && (
@@ -119,7 +146,9 @@ export default function PenaltyWheel({ league: L, gw, onBack, onChanged, flash, 
           {!result && mine && !mine.notified && <div style={body}>You missed your GW{mine.gw} pick. {L.adminName || 'Your admin'} will send you a spin code.</div>}
           {!result && mine && mine.notified && (
             <>
-              <div style={body}>You missed your GW{mine.gw} pick. Enter the spin code {L.adminName || 'your admin'} sent you, then spin.</div>
+              <div style={body}>{mine.kind === 'admin'
+                ? `${L.adminName || 'Your admin'} has sent you a penalty spin${mine.reason && mine.reason !== 'Penalty from the admin' ? `: ${mine.reason}` : ''}. It counts for GW${openGw ?? mine.gw}. Enter your spin code, then spin.`
+                : `You missed your GW${mine.gw} pick. Enter the spin code ${L.adminName || 'your admin'} sent you, then spin.`}</div>
               <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6))} placeholder="······" disabled={spinning}
                 style={{ height: 64, borderRadius: 18, border: `1.5px solid ${code.length === 6 ? ORANGE : '#262626'}`, background: '#111', color: '#f5f5f4', padding: '0 18px', font: "600 26px 'Geist Mono',monospace", letterSpacing: '0.3em', textAlign: 'center' }} />
             </>
@@ -136,6 +165,32 @@ export default function PenaltyWheel({ league: L, gw, onBack, onChanged, flash, 
               {spinning ? 'Spinning…' : 'Spin'}
             </button>
           )}
+        </div>
+      )}
+
+      {/* Admin: send any player a spin code, any time */}
+      {L.admin && (
+        <div style={{ ...card, border: '1px solid rgba(255,91,31,.45)' }}>
+          <span style={kicker}>Send a spin code</span>
+          <div style={body}>Send any player still in a penalty spin, for any reason. It counts for {openGw ? `GW${openGw}` : 'the next gameweek'}. Random or bottom club replaces their pick and locks it.</div>
+          <input value={reason} onChange={(e) => setReason(e.target.value.slice(0, 80))} placeholder="Reason (optional), e.g. Late payment"
+            style={{ height: 50, borderRadius: 16, border: '1.5px solid #262626', background: '#111', color: '#f5f5f4', padding: '0 16px', font: '500 15px Geist,sans-serif' }} />
+          {!(L.alive || []).length && <div style={body}>No one is still in.</div>}
+          {(L.alive || []).map((p) => {
+            const pc = pending.admin[p.uid];
+            const b = busy === 'p' + p.uid;
+            return (
+              <div key={p.uid} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 0', borderTop: '1px solid #262626' }}>
+                <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                  <span style={{ font: '600 15px Geist,sans-serif' }}>{p.name}{p.isMe ? ' (you)' : ''}</span>
+                  {pc && <span style={{ font: '400 12.5px Geist,sans-serif', color: '#8d8d8a' }}>Code <span style={{ font: "600 13px 'Geist Mono',monospace", color: '#f5f5f4', letterSpacing: '0.1em' }}>{pc.code}</span> · waiting to spin</span>}
+                </div>
+                {pc
+                  ? <button style={small(false)} disabled={b} onClick={() => (reason.trim() ? sendPenalty(p) : sharePenalty(p, pc.code, pc.reason === 'Penalty from the admin' ? '' : pc.reason))}>Send again</button>
+                  : <button style={small()} disabled={b} onClick={() => sendPenalty(p)}>{b ? 'Sending…' : 'Send code'}</button>}
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -181,7 +236,7 @@ export default function PenaltyWheel({ league: L, gw, onBack, onChanged, flash, 
               <span style={{ font: '600 15px Geist,sans-serif', color: b.mine ? '#ff7a47' : '#f5f5f4' }}>{b.name}{b.mine ? ' (you)' : ''}</span>
               <span style={{ font: '600 13px Geist,sans-serif', color: b.outcome === 0 ? '#e5734d' : b.outcome >= 3 ? '#c9c9c6' : ORANGE }}>{b.label}</span>
             </div>
-            <span style={{ font: '400 13px/1.45 Geist,sans-serif', color: '#9a9a97' }}>GW{b.gw} · {b.detail} · {ago(b.at)}</span>
+            <span style={{ font: '400 13px/1.45 Geist,sans-serif', color: '#9a9a97' }}>GW{b.gw} · {b.reason ? `${b.reason}. ` : ''}{b.detail} · {ago(b.at)}</span>
           </div>
         ))}
       </div>

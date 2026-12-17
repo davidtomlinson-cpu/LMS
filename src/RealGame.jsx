@@ -77,7 +77,7 @@ export default class RealGame extends Game {
     if (s.screen === 'wheel' && L) {
       return (
         <Device>
-          <PenaltyWheel key={L.code} league={L} gw={s.wheelGw?.number} initialCode={s.spinCode || ''} flash={(t) => this.flash(t)}
+          <PenaltyWheel key={L.code} league={L} gw={s.wheelGw?.number} openGw={s.gw?.number} initialCode={s.spinCode || ''} flash={(t) => this.flash(t)}
             onBack={() => this.go('table')} onChanged={() => this.refresh()} />
           {s.toast && <div style={{ position: 'absolute', left: 16, right: 16, top: 56, zIndex: 40, borderRadius: 18, background: '#f5f5f4', color: '#111', padding: '14px 18px', font: '500 14px Geist,sans-serif' }}>{s.toast}</div>}
         </Device>
@@ -289,10 +289,12 @@ export default class RealGame extends Game {
     // ---- Penalty wheel: its own screen (src/wheel/PenaltyWheel.jsx). The design's card on the table opens it, for
     // everyone: the admin sends spin codes, a player with a missed pick spins, and all see the board.
     const cases = L.cases || [];
-    v.adminHasCases = !!(L.started && L.code);
+    // Always shown: the admin can send any player a spin code at any time, and everyone can see the board.
+    v.adminHasCases = !!L.code;
     v.caseCount = L.myCase ? 'You have a penalty spin'
       : L.admin && cases.length ? (cases.length === 1 ? '1 player needs a spin code' : `${cases.length} players need spin codes`)
-        : 'Penalty wheel board';
+        : L.admin ? 'Send a spin code' : 'Penalty wheel board';
+    v.caseSub = L.admin ? 'Send any player a penalty spin' : 'Missed picks and penalties';
     v.goWheel = () => this.go('wheel');
     v.leagueCards = v.leagueCards.map((c, i) => s.leagues[i].myCase ? { ...c, status: 'Penalty spin waiting', statusColor: '#ff5b1f' } : c);
     v.hasWheelLog = false; // the board lives on the wheel screen now
