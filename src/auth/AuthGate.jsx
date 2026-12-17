@@ -79,9 +79,7 @@ function AuthScreen({ initialMode = 'signin', joinCode }) {
         background: 'radial-gradient(120% 60% at 70% 85%,rgba(255,91,31,.16),transparent 60%),#111',
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ width: 48, height: 48, borderRadius: 24, background: '#1c1c1c', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 0 30px rgba(255,91,31,.35)' }}>
-            <div style={{ width: 18, height: 18, borderRadius: 9, border: `3px solid ${ORANGE}` }} />
-          </div>
+          <img src="/brand/crest-96.png" alt="LMS" style={{ height: 48, width: 'auto', display: 'block', filter: 'drop-shadow(0 0 14px rgba(255,91,31,.35))' }} />
           <div style={{ font: '700 17px Geist,sans-serif', letterSpacing: '0.02em' }}>LMS</div>
           <div style={{ width: 48 }} />
         </div>
