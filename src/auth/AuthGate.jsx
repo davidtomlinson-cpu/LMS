@@ -79,9 +79,12 @@ function AuthScreen({ initialMode = 'signin', joinCode }) {
         background: 'radial-gradient(120% 60% at 70% 85%,rgba(255,91,31,.16),transparent 60%),#111',
       }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <img src="/brand/crest-96.png" alt="LMS" style={{ height: 48, width: 'auto', display: 'block', filter: 'drop-shadow(0 0 14px rgba(255,91,31,.35))' }} />
-          <div style={{ font: '700 17px Geist,sans-serif', letterSpacing: '0.02em' }}>LMS</div>
-          <div style={{ width: 48 }} />
+          <img src="/brand/crest-200.png" alt="LMS" style={{ height: 84, width: 'auto', display: 'block', filter: 'drop-shadow(0 0 18px rgba(255,91,31,.4))' }} />
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', marginLeft: 14 }}>
+            <span style={{ font: '800 26px/1 Geist,sans-serif', letterSpacing: '0.02em' }}>LAST MAN</span>
+            <span style={{ font: '800 26px/1 Geist,sans-serif', letterSpacing: '0.02em', color: ORANGE, marginTop: 3 }}>STANDING</span>
+            <span style={{ font: '500 10.5px Geist,sans-serif', letterSpacing: '0.22em', color: '#9aa3b2', marginTop: 7 }}>THE SURVIVOR APP</span>
+          </div>
         </div>
         <div style={{ marginTop: 18, font: '400 15px/1.5 Geist,sans-serif', color: '#9a9a97' }}>
           {joinCode ? `Sign in or make an account to join league ${joinCode}.` : 'Premier League survivor games with your mates.'}
