@@ -71,7 +71,7 @@ export default class Game extends React.Component {
   goPay(code,payFor=null){this.setState({active:code,pay:{...P0},payFor});this.go('pay');}
   setP(p){this.setState(s=>({pay:{...s.pay,...p}}));}
   toBottom(){setTimeout(()=>{const el=document.querySelector('[data-scroll="main"]');if(el)el.scrollTop=el.scrollHeight;},60);}
-  componentDidUpdate(pp){if(pp&&pp.preview!==this.props.preview)this.applyPreview();const st=this.state,k=st.screen+'|'+st.chatGw;if(st.screen==='chat'&&this._ck!==k)this.toBottom();this._ck=k;}
+  componentDidUpdate(pp,ps){if(ps&&ps.screen!==this.state.screen&&this.state.screen!=='chat'){const m=document.querySelector('[data-scroll="main"]');if(m)m.scrollTop=0;}if(pp&&pp.preview!==this.props.preview)this.applyPreview();const st=this.state,k=st.screen+'|'+st.chatGw;if(st.screen==='chat'&&this._ck!==k)this.toBottom();this._ck=k;}
   chatOf(code,gw,st=this.state){return st.chats[code+':'+gw]??((CHAT[code]||{})[gw]||[]);}
   postChat(code,gw,msg){this.setState(st=>({chats:{...st.chats,[code+':'+gw]:[...this.chatOf(code,gw,st),msg]}}),()=>this.toBottom());}
   state={dEntered:false,dPick:null,dSel:null,dRound:'QF',payFor:null,chats:{},chatGw:14,draft:'',push:null,wheel:{rot:0,spinning:false,result:null,sel:0},pay:{...P0},screen:'welcome',prev:'welcome',me:null,nameVal:'',codeVal:'',leagues:[],active:null,picks:{},selected:null,sheet:false,toast:null,now:Date.now(),c:{...C0}};
@@ -98,7 +98,7 @@ export default class Game extends React.Component {
     const leagueCards=s.leagues.map(l=>{const p=s.picks[l.code];return {name:l.name,format:l.format,admin:l.admin,
       icons:l.started?icons(l.lives,l.meLost):'',status:l.fee&&!l.paid?`Entry unpaid · ${gbp(l.fee)}`:!l.started?`${l.players===1?'1 player':l.players+' players'} · starts ${l.start}`:p?`Picked ${p.name}`:'Pick needed',
       statusColor:l.fee&&!l.paid?'#ff5b1f':!l.started?'#8d8d8a':p?'#c9c9c6':'#ff5b1f',pot:l.fee?`£${l.fee*l.players}`:'Free',players:l.started?`${l.players} players`:'Entries open',
-      open:()=>{this.setState({active:l.code});this.go('table');}};});
+      open:()=>{this.setState({active:l.code});this.go(l.admin?'admin':'table');}};});
     // join
     const code=s.codeVal,hit=code.length===6?DIR[code]:null,already=hit&&s.leagues.some(l=>l.code===code);
     const joinOk=hit&&!already&&(me||s.nameVal.trim());
@@ -132,7 +132,7 @@ export default class Game extends React.Component {
       else if(step===2){const code=genCode(),myName=me||s.nameVal.trim();
         const lg={code,name:c.name.trim(),format:c.format,adminName:myName,fee:c.fee,lives:c.format==='Multi-life'?c.lives:1,pot:c.pot,start:c.start,round:`Entries open · starts ${c.start}`,started:false,meNote:'Admin',meLost:0,roster:[],players:1,admin:true,paid:!c.fee};
         this.setState(st=>({me:myName,leagues:[...st.leagues,lg],active:code,c:{...st.c,step:3,code}}));}
-      else if(step===3){this.setState({c:{...C0}});this.go('table');}
+      else if(step===3){this.setState({c:{...C0}});this.go('admin');}
     };
     const cl=s.leagues.find(l=>l.code===c.code);
     const passed=(this.props.deadline??'After deadline')==='After deadline'||s.now>=this.deadline;
@@ -149,8 +149,9 @@ export default class Game extends React.Component {
     const teamSummary=Object.entries(tally).sort((a,b)=>b[1].n-a[1].n).map(([team,t])=>({team,count:String(t.n),w:Math.round(t.n/mx*100)+'%',bar:t.res==='W'||t.res==='TBC'?'#ff5b1f':t.res==='D'?'#5a5a55':'#3a3a3a'}));
     const gwHidden=gwSel===14&&!passed;
     const W=s.wheel,cases=L.cases||[],cur=cases[Math.min(W.sel,cases.length-1)];
-    const wheelVals={isWheel:scr==='wheel',hasCases:cases.length>0,noCases:!cases.length,adminHasCases:!!(L.admin&&cases.length),
-      caseCount:cases.length===1?'1 decision waiting':cases.length+' decisions waiting',goWheel:()=>{this.setState({wheel:{...W,result:null,sel:0}});this.go('wheel');},
+    const wheelVals={isWheel:scr==='wheel',hasCases:cases.length>0,noCases:!cases.length,
+      isAdmin:scr==='admin',goAdmin:()=>this.go('admin'),goHome:()=>this.go('home'),mySpins:[],
+      wheelTitle:!cases.length?'Penalty wheel':cases.length===1?'1 decision waiting':cases.length+' decisions waiting',wheelSub:'Missed picks and late entries',wheelCta:'Spin the wheel',goWheel:()=>{this.setState({wheel:{...W,result:null,sel:0}});this.go('wheel');},
       wheelCases:cases.map((cs,i)=>{const on=cur===cs;return {name:cs.name,reason:cs.reason,disabled:W.spinning||!!W.result,border:on?'#ff5b1f':'#262626',bg:on?'rgba(255,91,31,.06)':'#1a1a1a',ring:on?'#ff5b1f':'#444',dot:on?'#ff5b1f':'transparent',onClick:()=>this.setState({wheel:{...W,sel:i}})};}),
       wheelRot:W.rot+'deg',wheelHasResult:!!W.result,wheelNoResult:!W.result,wheelResult:W.result||{},
       needNotify:!!cur&&!cur.notified,curNotified:!!(cur&&cur.notified),notifyCount:'Sent to '+((L.players||1)-1)+' players',
@@ -234,7 +235,7 @@ export default class Game extends React.Component {
     dartsVals.dBracket=dBracket;
     return {...payVals,...wheelVals,...chatVals,...dartsVals,
       isWelcome:scr==='welcome',inApp:scr!=='welcome',isHome:scr==='home',isJoin:scr==='join',isCreate:scr==='create',isPick:scr==='pick',isTable:scr==='table',isFixtures:scr==='fixtures',fixtureDays,
-      showTabs:['home','pick','fixtures','table'].includes(scr)&&s.leagues.length>0,bottomPad:scr==='chat'||scr==='darts'?'110px':['home','pick','fixtures','table'].includes(scr)&&s.leagues.length?'130px':'40px',
+      showTabs:['home','admin','pick','fixtures','table'].includes(scr)&&s.leagues.length>0,bottomPad:scr==='chat'||scr==='darts'?'110px':['home','admin','pick','fixtures','table'].includes(scr)&&s.leagues.length?'130px':'40px',
       goJoin:()=>this.setState({codeVal:''},()=>this.go('join')),goCreate:()=>this.setState({c:{...C0}},()=>this.go('create')),
       back:()=>this.go(me?'home':'welcome'),
       myInitials:ini(me||'You'),myFirst:(me||'').split(' ')[0],
@@ -268,7 +269,7 @@ export default class Game extends React.Component {
       aliveRows,outRows,hasOut:outRows.length>0,outCount:String(outRows.length),rules,
       codeChars:(L.code||'').split(''),copyCode:()=>this.copy(L.code),shareCode:()=>this.flash(`Invite ready: "Join ${L.name} on LMS with code ${L.code}"`),
       toast:!!s.toast,toastText:s.toast,
-      tabs:[tab('home','Home'),tab('pick','Pick'),tab('fixtures','Fixtures'),tab('table','Table')]
+      tabs:[{...tab('home','Home'),active:scr==='home'||scr==='admin'},tab('pick','Pick'),tab('fixtures','Fixtures'),tab('table','Table')]
     };
   }
 }

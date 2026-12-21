@@ -17,7 +17,7 @@ const fmt = (iso, opts) => new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/
 const when = (iso) => fmt(iso, { weekday: 'short', hour: '2-digit', minute: '2-digit' });
 const iconBtn = { width: 44, height: 44, borderRadius: 22, border: 0, background: '#1c1c1c', color: '#f5f5f4', font: '400 20px/1 system-ui', cursor: 'pointer', flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' };
 
-export default function GameweekChat({ league: L, me, season, gwNums, initialGw, openGw, onBack, flash }) {
+export default function GameweekChat({ league: L, me, season, gwNums, initialGw, openGw, onBack, onWheel, flash }) {
   const [gw, setGw] = useState(initialGw);
   const [gwId, setGwId] = useState(null);
   const [msgs, setMsgs] = useState(null); // null while loading
@@ -250,6 +250,9 @@ export default function GameweekChat({ league: L, me, season, gwNums, initialGw,
             <span style={{ font: '700 22px/1.1 Geist,sans-serif', letterSpacing: '-0.01em' }}>Gameweek {gw} Chat</span>
             <span style={{ font: '400 13px Geist,sans-serif', color: '#8d8d8a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{L.name} · {L.players} player{L.players === 1 ? '' : 's'}</span>
           </div>
+          <button onClick={onWheel} aria-label="Penalty wheel board" title="Penalty wheel board" style={{ ...iconBtn, padding: 0 }}>
+            <span style={{ width: 26, height: 26, borderRadius: 13, background: 'conic-gradient(#ff5b1f 0 72deg,#4a4a4a 72deg 144deg,#b8400f 144deg 216deg,#333 216deg 288deg,#6a6a6a 288deg)' }} />
+          </button>
         </div>
         {gwNums.length > 1 && (
           <div style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '0 22px' }}>
