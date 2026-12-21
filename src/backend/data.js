@@ -4,6 +4,7 @@
 // Row level security on the database decides what each player can see; the lms_* functions check the rules
 // (deadlines, one team once, still alive) on the server. See supabase/migrations/.
 import { createClient } from '@supabase/supabase-js';
+import { teamForm } from '../live/form.js';
 
 const URL_ = import.meta.env.VITE_SUPABASE_URL;
 const KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -64,6 +65,12 @@ export async function loadGame(uid) {
   const wheelGw = [...gws].reverse().find((g) => +new Date(g.deadline) <= now && !g.settled_at) || null;
   const fixtures = openGw
     ? must(await sb.from('fixtures').select('id, kickoff, home, away').eq('gameweek_id', openGw.id).order('kickoff'))
+    : [];
+  // This season's results, for each team's form. The game still works without them, so a failure here isn't fatal.
+  const results = openGw
+    ? await sb.from('fixtures').select('kickoff, home, away, home_goals, away_goals')
+      .in('gameweek_id', gws.filter((g) => g.season === openGw.season).map((g) => g.id)).not('home_goals', 'is', null)
+      .then(must).catch((e) => (console.warn('form:', message(e)), []))
     : [];
   const fxById = Object.fromEntries(fixtures.map((f) => [f.id, f]));
   const fxLabel = (f) => `${f.home} v ${f.away} · ${shortTime(f.kickoff)}`;
@@ -147,7 +154,7 @@ export async function loadGame(uid) {
 
   // Gameweeks you can still start a new league in (deadline not passed).
   const upcoming = gws.filter((g) => +new Date(g.deadline) > now).slice(0, 3);
-  return { openGw, wheelGw, fixtures, leagues, myPicks, upcoming };
+  return { openGw, wheelGw, fixtures, form: teamForm(results), leagues, myPicks, upcoming };
 }
 
 export const lookupLeague = async (code) =>

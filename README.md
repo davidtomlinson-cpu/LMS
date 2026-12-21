@@ -35,6 +35,8 @@ create a league (they're its admin) or join one with its 6-character code. Invit
   reason ("Send a spin code" on the wheel screen). That spin counts for the gameweek open for picks when it's spun:
   a life comes off straight away, a random or bottom-club team replaces their pick and is locked in, a fine goes on
   the pot. One admin spin per player per gameweek.
+- **Form** on the Fixtures tab: each team's last five Premier League results this season, oldest first, worked out from
+  the saved results (`src/live/form.js`). Green win, amber draw, red loss.
 - Leagues can be joined until their first gameweek's deadline.
 - **No payments.** The entry fee is shown for information and the organiser collects it.
 - **Gameweek chat** (`src/chat/GameweekChat.jsx`, opened from the chat card on the league table): each league has a

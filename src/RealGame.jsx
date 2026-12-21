@@ -16,6 +16,7 @@ import GameweekChat from './chat/GameweekChat.jsx';
 import { chatSummary, gameweekId } from './chat/chatData.js';
 import PickHistory from './history/PickHistory.jsx';
 import Device from './Device.jsx';
+import { formBadge } from './live/form.js';
 
 const ini = (n) => n.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).map((x) => x[0]).join('').slice(0, 2).toUpperCase() || '?';
 const inviteLink = (code) => `${location.origin}${location.pathname}?join=${code}`;
@@ -49,7 +50,7 @@ export default class RealGame extends Game {
       const d = await loadGame(this.props.user.id);
       if (d.openGw) this.deadline = +new Date(d.openGw.deadline);
       this.setState((st) => ({
-        loading: false, gw: d.openGw, wheelGw: d.wheelGw, fx: d.fixtures, upcoming: d.upcoming, leagues: d.leagues, picks: d.myPicks,
+        loading: false, gw: d.openGw, wheelGw: d.wheelGw, fx: d.fixtures, form: d.form, upcoming: d.upcoming, leagues: d.leagues, picks: d.myPicks,
         active: focus || (d.leagues.some((l) => l.code === st.active) ? st.active : d.leagues[0]?.code ?? null),
       }));
       return d;
@@ -197,7 +198,7 @@ export default class RealGame extends Game {
       }
     };
 
-    // ---- Fixtures tab: the open gameweek, by day. No league positions or form in our data yet.
+    // ---- Fixtures tab: the open gameweek, by day, with each team's last five league results.
     const days = [];
     for (const f of s.fx || []) {
       const day = dayName(f.kickoff);
@@ -205,7 +206,7 @@ export default class RealGame extends Game {
       if (!d) days.push((d = { day, items: [] }));
       d.items.push({
         time: clock(f.kickoff), venue: `${f.home} home`,
-        teams: [f.home, f.away].map((n) => ({ name: n, pos: '', used: used.includes(n), form: [] })),
+        teams: [f.home, f.away].map((n) => ({ name: n, pos: '', used: used.includes(n), form: (s.form?.[n] || []).map(formBadge) })),
       });
     }
     v.fixtureDays = days;
