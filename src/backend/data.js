@@ -51,13 +51,15 @@ const why = (p) => (p.result === 'X' ? (p.source === 'wheel' ? 'penalty wheel' :
  */
 export async function loadGame(uid) {
   const now = Date.now();
-  const [gws, rows, picks, spins] = await Promise.all([
+  const [gws, rows, picks, spins, charges, payouts] = await Promise.all([
     sb.from('gameweeks').select('id, season, number, deadline, settled_at').order('season').order('number').then(must),
     sb.from('league_members')
-      .select('league_id, user_id, lives_lost, joined_at, profiles(display_name), leagues(id, code, name, format, lives, fee, pot, status, admin_id, start_gameweek_id, created_at)')
+      .select('league_id, user_id, lives_lost, out_gameweek_id, joined_at, profiles(display_name), leagues(id, code, name, format, lives, fee, pot, status, admin_id, start_gameweek_id, created_at, pay_name, pay_sort_code, pay_account, pay_link)')
       .then(must),
     sb.from('picks').select('league_id, user_id, gameweek_id, fixture_id, team, result, source').then(must),
     sb.from('wheel_spins').select('league_id, gameweek_id, user_id, kind, reason, notified_at, outcome, label, detail, team, spun_at').order('notified_at', { ascending: false }).then(must),
+    sb.from('league_charges').select('id, league_id, user_id, kind, amount, reason, created_at, claimed_at, confirmed_at').order('created_at').then(must),
+    sb.from('league_payouts').select('league_id, user_id, amount, sent_at, queried_at, received_at').then(must),
   ]);
   const gwById = Object.fromEntries(gws.map((g) => [g.id, g]));
   const openGw = gws.find((g) => +new Date(g.deadline) > now) || null;
@@ -136,10 +138,11 @@ export async function loadGame(uid) {
         : openGw
           ? `Round ${openGw.number - start.number + 1} · GW${openGw.number}`
           : 'Waiting for fixtures';
+    const money = leagueMoney(lg, members, uid, charges.filter((c) => c.league_id === lg.id), payouts.filter((x) => x.league_id === lg.id));
     return {
       id: lg.id, code: lg.code, name: lg.name, format: lg.format, adminName, fee: lg.fee, lives: lg.lives, pot: lg.pot,
       start: `GW${start.number}`, startNum: start.number, started, round, status: lg.status,
-      admin: lg.admin_id === uid, paid: true, log, fines, cases, board, myCase,
+      admin: lg.admin_id === uid, paid: !money.entryLocked, money, log, fines, cases, board, myCase,
       meLost: me.lives_lost, meNote: note(me), meOut: me.lives_lost >= lg.lives,
       // Everyone still in, you included: the admin can send any of them a spin code.
       alive: members.filter((m) => m.lives_lost < lg.lives)
@@ -194,3 +197,65 @@ export const wheelPending = async (leagueId) => {
 
 /** Returns the spin: { outcome 0-4, label, detail, team }. */
 export const wheelSpinCode = async (code) => must(await sb.rpc('lms_wheel_spin_code', { p_code: code }));
+
+// ---------------------------------------------------------------- league money (entry fees, fines, the payout)
+// Amounts are in pence. The money moves by bank transfer; the app keeps the books. See
+// supabase/migrations/20261221220000_league_money.sql for the rules.
+
+export const gbp = (p) => `£${(p / 100).toFixed(p % 100 ? 2 : 0)}`;
+
+function leagueMoney(lg, members, uid, charges, payouts) {
+  const nameOf = (id) => members.find((m) => m.user_id === id)?.profiles?.display_name || 'Player';
+  const details = { name: lg.pay_name || '', sortCode: lg.pay_sort_code || '', account: lg.pay_account || '', link: lg.pay_link || '' };
+  const ready = !!(details.account || details.link);
+  const sum = (xs) => xs.reduce((a, c) => a + c.amount, 0);
+  const owing = (c) => !c.confirmed_at;
+  // One row per player: what they owe, whether they've said they've paid.
+  const players = members.map((m) => {
+    const mine = charges.filter((c) => c.user_id === m.user_id);
+    const open = mine.filter(owing);
+    return {
+      uid: m.user_id, name: nameOf(m.user_id), isMe: m.user_id === uid, isAdmin: m.user_id === lg.admin_id,
+      alive: m.lives_lost < lg.lives, outGw: m.out_gameweek_id, charges: mine,
+      owed: sum(open), claimed: open.length > 0 && open.every((c) => c.claimed_at),
+      claimedAt: open.map((c) => c.claimed_at).filter(Boolean).sort().pop() || null,
+      paid: sum(mine.filter((c) => c.confirmed_at)),
+    };
+  });
+  const me = players.find((p) => p.isMe);
+  const myEntry = me?.charges.find((c) => c.kind === 'entry');
+  // Who the pot goes to once the league is finished: anyone still in, else everyone who went out in the last round.
+  let winners = [];
+  if (lg.status === 'finished') {
+    winners = players.filter((p) => p.alive);
+    if (!winners.length) {
+      const last = Math.max(...players.map((p) => p.outGw || 0));
+      winners = players.filter((p) => p.outGw === last);
+    }
+  }
+  const collected = sum(charges.filter((c) => c.confirmed_at));
+  return {
+    details, ready, players, charges,
+    pot: sum(charges), collected, outstanding: sum(charges.filter(owing)),
+    fines: sum(charges.filter((c) => c.kind === 'fine')), fineCount: charges.filter((c) => c.kind === 'fine').length,
+    entries: sum(charges.filter((c) => c.kind === 'entry')), entryCount: charges.filter((c) => c.kind === 'entry').length,
+    paidCount: players.filter((p) => !p.owed).length,
+    me, myOwed: me?.owed || 0, myClaimed: !!me?.claimed,
+    entryLocked: !!(ready && myEntry && !myEntry.confirmed_at),
+    // A short reference so the admin can match the transfer: league code + first name.
+    reference: `${lg.code} ${(nameOf(uid).split(' ')[0] || '').toUpperCase()}`.slice(0, 18),
+    winners: winners.map((w) => ({ uid: w.uid, name: w.name, isMe: w.isMe })),
+    payouts: payouts.map((x) => ({ ...x, name: nameOf(x.user_id), isMe: x.user_id === uid })),
+    myPayout: payouts.find((x) => x.user_id === uid) || null,
+  };
+}
+
+const rpc = async (fn, args) => must(await sb.rpc(fn, args));
+export const setPayDetails = (league, d) => rpc('lms_set_pay_details', { p_league: league, p_name: d.name, p_sort_code: d.sortCode, p_account: d.account, p_link: d.link });
+export const claimPaid = (league) => rpc('lms_claim_paid', { p_league: league });
+export const confirmPaid = (league, user) => rpc('lms_confirm_paid', { p_league: league, p_user: user });
+export const rejectClaim = (league, user) => rpc('lms_reject_claim', { p_league: league, p_user: user });
+export const addFine = (league, user, pence, reason) => rpc('lms_add_fine', { p_league: league, p_user: user, p_amount: pence, p_reason: reason });
+export const removeFine = (charge) => rpc('lms_remove_fine', { p_charge: charge });
+export const payoutSent = (league, user, pence) => rpc('lms_payout_sent', { p_league: league, p_user: user, p_amount: pence });
+export const payoutAnswer = (league, got) => rpc('lms_payout_answer', { p_league: league, p_got: got });
