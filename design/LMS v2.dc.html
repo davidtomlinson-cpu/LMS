@@ -972,7 +972,7 @@ class Component extends DCLogic {
       aliveRows,outRows,hasOut:outRows.length>0,outCount:String(outRows.length),rules,
       codeChars:(L.code||'').split(''),copyCode:()=>this.copy(L.code),shareCode:()=>this.flash(`Invite ready: "Join ${L.name} on LMS with code ${L.code}"`),
       toast:!!s.toast,toastText:s.toast,
-      tabs:[tab('home','Home','5px'),tab('pick','Pick','9px'),tab('fixtures','Fixtures','2px 9px'),tab('table','Table','2px')]
+      tabs:[tab('home','Home','5px'),tab('fixtures','Fixtures','2px 9px'),tab('pick','Pick','9px'),tab('table','Table','2px')]
     };
   }
 }
