@@ -32,7 +32,7 @@ export default class RealGame extends Game {
       if (spin) {
         history.replaceState(null, '', location.pathname + location.hash);
         const L = (d?.leagues || []).find((l) => l.myCase);
-        if (L) this.setState({ active: L.code, spinCode: spin }, () => this.go('wheel'));
+        if (L) this.setState({ active: L.code, spinCode: spin }, () => this.openWheel('home'));
         else this.flash('No penalty spin waiting for you.');
       }
       const code = this.props.joinCode;
@@ -63,6 +63,11 @@ export default class RealGame extends Game {
   openJoin(code) {
     this.setState({ codeVal: code, look: null }, () => this.go('join'));
     this.lookup(code);
+  }
+
+  // The wheel screen's back button returns to where it was opened from: the admin screen, Home or the chat.
+  openWheel(from) {
+    this.setState({ wheelFrom: from }, () => this.go('wheel'));
   }
 
   async lookup(code) {
@@ -110,7 +115,7 @@ export default class RealGame extends Game {
         <Device>
           <GameweekChat key={L.code} league={L} me={{ id: this.props.user.id, name: s.me || 'You' }}
             season={s.gw?.season ?? s.wheelGw?.season} gwNums={nums} initialGw={s.chatGw && nums.includes(s.chatGw) ? s.chatGw : now}
-            openGw={s.gw} onBack={() => this.go('table')} flash={(t) => this.flash(t)} />
+            openGw={s.gw} onBack={() => this.go('table')} onWheel={() => this.openWheel('chat')} flash={(t) => this.flash(t)} />
           {s.toast && <div style={{ position: 'absolute', left: 16, right: 16, top: 56, zIndex: 50, borderRadius: 18, background: '#f5f5f4', color: '#111', padding: '14px 18px', font: '500 14px Geist,sans-serif' }}>{s.toast}</div>}
         </Device>
       );
@@ -119,7 +124,7 @@ export default class RealGame extends Game {
       return (
         <Device>
           <PenaltyWheel key={L.code} league={L} gw={s.wheelGw?.number} openGw={s.gw?.number} initialCode={s.spinCode || ''} flash={(t) => this.flash(t)}
-            onBack={() => this.go('table')} onChanged={() => this.refresh()} />
+            onBack={() => this.go(s.wheelFrom || 'home')} onChanged={() => this.refresh()} />
           {s.toast && <div style={{ position: 'absolute', left: 16, right: 16, top: 56, zIndex: 40, borderRadius: 18, background: '#f5f5f4', color: '#111', padding: '14px 18px', font: '500 14px Geist,sans-serif' }}>{s.toast}</div>}
         </Device>
       );
@@ -345,16 +350,17 @@ export default class RealGame extends Game {
     v.aliveRows = v.aliveRows.map((row, i) => ({ ...row, onClick: stillIn[i] && history(stillIn[i]) }));
     v.outRows = v.outRows.map((row, i) => ({ ...row, onClick: knocked[i] && history(knocked[i]) }));
 
-    // ---- Penalty wheel: its own screen (src/wheel/PenaltyWheel.jsx). The design's card on the table opens it, for
-    // everyone: the admin sends spin codes, a player with a missed pick spins, and all see the board.
+    // ---- Penalty wheel: its own screen (src/wheel/PenaltyWheel.jsx). The admin opens it from the league admin screen
+    // to send spin codes, a player with a spin waiting opens it from Home, and anyone can open the board from the chat.
     const cases = L.cases || [];
-    // Always shown: the admin can send any player a spin code at any time, and everyone can see the board.
-    v.adminHasCases = !!L.code;
-    v.caseCount = L.myCase ? 'You have a penalty spin'
-      : L.admin && cases.length ? (cases.length === 1 ? '1 player needs a spin code' : `${cases.length} players need spin codes`)
-        : L.admin ? 'Send a spin code' : 'Penalty wheel board';
-    v.caseSub = L.admin ? 'Send any player a penalty spin' : 'Missed picks and penalties';
-    v.goWheel = () => this.go('wheel');
+    v.wheelTitle = cases.length ? `${cases.length} player${cases.length === 1 ? ' needs a spin code' : 's need spin codes'}` : 'Spin codes';
+    v.wheelSub = 'Send any player a penalty spin, and see the results board';
+    v.wheelCta = 'Send a spin code';
+    v.goWheel = () => this.openWheel('admin');
+    v.mySpins = s.leagues.filter((l) => l.myCase).map((l) => ({
+      key: l.code, league: l.name, ready: l.myCase.notified, adminName: l.admin ? 'you' : l.adminName || 'your admin',
+      open: () => this.setState({ active: l.code }, () => this.openWheel('home')),
+    }));
     v.leagueCards = v.leagueCards.map((c, i) => s.leagues[i].myCase ? { ...c, status: 'Penalty spin waiting', statusColor: '#ff5b1f' } : c);
     v.hasWheelLog = false; // the board lives on the wheel screen now
 

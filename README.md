@@ -25,7 +25,10 @@ create a league (they're its admin) or join one with its 6-character code. Invit
 - **Settling**: once a gameweek's matches are done, `lms_settle_gameweek` marks every pick W/D/L. A draw, a loss or no
   pick costs a life. A postponed match (no score) counts as a survive. One player left, or everyone out in the same
   round, ends the league.
-- **Penalty wheel** (`src/wheel/PenaltyWheel.jsx`, opened from the card on the league table): after a deadline,
+- **League admin** (`src/admin/LeagueAdmin.jsx`): on Home, tapping a league you're the admin of opens this screen, with
+  the invite code and the spin code tools. Leagues you only play in open the table. The Table tab has no admin tools.
+- **Penalty wheel** (`src/wheel/PenaltyWheel.jsx`): the admin opens it from the league admin screen, a player with a spin
+  waiting from the card on Home (`src/wheel/SpinWaiting.jsx`), and anyone from the wheel button in the chat. After a deadline,
   anyone still in with no pick is a case. The admin sends them a spin code (a `?spin=CODE` link). The player enters
   the code and spins it themselves; only that player can use it, once. The server picks the outcome at random and
   saves it: lose a life, a random unused team from that gameweek, the lowest-placed unused team in the Premier League
