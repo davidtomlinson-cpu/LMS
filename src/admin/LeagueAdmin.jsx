@@ -1,4 +1,4 @@
-// The league admin screen: invite players and send penalty wheel spin codes. Hand-written, not generated, in the
+// The league admin screen: invite players, payments (src/money/LeagueMoney.jsx) and penalty wheel spin codes. Hand-written, not generated, in the
 // design's style. Home > My Leagues opens it for leagues you're the admin of; everyone else's leagues open the table.
 import React from 'react';
 
@@ -46,6 +46,16 @@ export default function LeagueAdmin({ v }) {
         </div>
         <button style={btn(true)} onClick={v.goWheel}>{v.wheelCta}</button>
       </div>
+
+      {v.goMoney && (
+        <div style={v.moneyHot ? card : { ...card, border: '1px solid rgba(255,255,255,.07)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+            <span style={title}>{v.moneyTitle}</span>
+            <span style={sub}>{v.moneySub}</span>
+          </div>
+          <button style={btn(!!v.moneyHot)} onClick={v.goMoney}>{v.moneyCta}</button>
+        </div>
+      )}
 
       <button style={{ ...btn(false), height: 56, borderRadius: 18, font: '600 15px Geist,sans-serif' }} onClick={v.goTable}>View league table</button>
     </div>

@@ -41,7 +41,14 @@ create a league (they're its admin) or join one with its 6-character code. Invit
 - **Form** on the Fixtures tab: each team's last five Premier League results this season, oldest first, worked out from
   the saved results (`src/live/form.js`). Green win, amber draw, red loss.
 - Leagues can be joined until their first gameweek's deadline.
-- **No payments.** The entry fee is shown for information and the organiser collects it.
+- **League money** (`src/money/`, rules in `supabase/migrations/20261221220000_league_money.sql`): the app keeps the
+  books, the money moves by bank transfer (Stripe's terms ban paid-entry prize pots, so no card payments). Everyone in
+  a league with a fee owes an entry (the admin's own counts as paid). The admin adds bank details and/or a payment link
+  on League admin > Payments; from then on a player's picks stay locked until the admin confirms their entry. Players
+  see what they owe on Home, pay with the shown reference and tap "I've paid"; the admin confirms or says it hasn't
+  arrived. Admins can fine anyone (a £5 penalty wheel result adds a fine by itself); fines go in the pot and don't lock
+  picks. When the league finishes, the admin pays the winner(s) what's been collected, taps "I've paid", and the
+  winner taps "Got it" on Home.
 - **Gameweek chat** (`src/chat/GameweekChat.jsx`, opened from the chat card on the league table): each league has a
   separate chat for every gameweek, saved in `chat_messages` and visible only to that league's members (row level
   security). New messages and reactions arrive live through Supabase Realtime. Tap a message to reply to it or react

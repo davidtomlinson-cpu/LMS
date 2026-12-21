@@ -7,7 +7,8 @@
 //
 // Gameweek chat is its own screen (src/chat/GameweekChat.jsx). Still demo-only inside a real league: the darts cup
 // (not shown).
-// No payments: the entry fee is information only and the organiser collects it.
+// Money (entry fees, fines, paying the winner): src/money/. Players pay the admin by bank transfer; the app keeps the
+// books and locks picks until the admin confirms the entry (once the admin has added their bank details).
 import React from 'react';
 import Game from './Game.jsx';
 import { clock, createLeague, dayName, joinLeague, loadGame, lookupLeague, makePick, message, shortTime, syncGameweeks } from './backend/data.js';
@@ -17,6 +18,9 @@ import { chatSummary, gameweekId } from './chat/chatData.js';
 import PickHistory from './history/PickHistory.jsx';
 import Device from './Device.jsx';
 import { formBadge } from './live/form.js';
+import PayScreen from './money/PayScreen.jsx';
+import LeagueMoney from './money/LeagueMoney.jsx';
+import { gbp, payoutAnswer } from './backend/data.js';
 
 const ini = (n) => n.replace(/[^A-Za-z ]/g, '').split(' ').filter(Boolean).map((x) => x[0]).join('').slice(0, 2).toUpperCase() || '?';
 const inviteLink = (code) => `${location.origin}${location.pathname}?join=${code}`;
@@ -81,6 +85,21 @@ export default class RealGame extends Game {
     }
   }
 
+  // ---- Money. The design's "Pay" buttons open our own pay screen (no card form: players pay the admin directly).
+  goPay(code) {
+    this.setState((st) => ({ active: code, payFrom: st.screen === 'pay' ? st.payFrom : st.screen }), () => this.go('pay'));
+  }
+
+  async answerPayout(L, got) {
+    try {
+      await payoutAnswer(L.id, got);
+      this.flash(got ? 'Thanks. All settled.' : `We'll let ${L.adminName || 'your admin'} know.`);
+      await this.refresh();
+    } catch (e) {
+      this.flash(message(e));
+    }
+  }
+
   // ---- Gameweek chat. The chat a league opens on: the open gameweek once it has started, else its first gameweek.
   chatNow(L) {
     const s = this.state;
@@ -126,6 +145,24 @@ export default class RealGame extends Game {
           <PenaltyWheel key={L.code} league={L} gw={s.wheelGw?.number} openGw={s.gw?.number} initialCode={s.spinCode || ''} flash={(t) => this.flash(t)}
             onBack={() => this.go(s.wheelFrom || 'home')} onChanged={() => this.refresh()} />
           {s.toast && <div style={{ position: 'absolute', left: 16, right: 16, top: 56, zIndex: 40, borderRadius: 18, background: '#f5f5f4', color: '#111', padding: '14px 18px', font: '500 14px Geist,sans-serif' }}>{s.toast}</div>}
+        </Device>
+      );
+    }
+    const toast = s.toast && <div style={{ position: 'absolute', left: 16, right: 16, top: 56, zIndex: 50, borderRadius: 18, background: '#f5f5f4', color: '#111', padding: '14px 18px', font: '500 14px Geist,sans-serif' }}>{s.toast}</div>;
+    if (s.screen === 'pay' && L?.money) {
+      return (
+        <Device>
+          <PayScreen key={L.code} league={L} onBack={() => this.go(s.payFrom || 'home')} onPick={() => this.go('pick')}
+            flash={(t) => this.flash(t)} onChanged={() => this.refresh()} />
+          {toast}
+        </Device>
+      );
+    }
+    if (s.screen === 'money' && L?.money) {
+      return (
+        <Device>
+          <LeagueMoney key={L.code} league={L} onBack={() => this.go('admin')} flash={(t) => this.flash(t)} onChanged={() => this.refresh()} />
+          {toast}
         </Device>
       );
     }
@@ -373,6 +410,61 @@ export default class RealGame extends Game {
       : (L.roster.find((r) => r.uid === last.user_id)?.name || 'Player').split(' ')[0]);
     v.chatPreview = last ? `${lastWho}: ${last.kind !== 'user' ? last.body.split('\n')[0] : last.body.trim() || '📷 Photo'}` : 'No messages yet. Say hello.';
     v.chatCount = String(sum && sum.gw === chatGw ? sum.count : 0);
+
+    // ---- Money: what you owe on Home, the lock on picks, and the admin's Payments card.
+    const M = L.money;
+    v.myDues = [];
+    for (const l of s.leagues) {
+      const m = l.money;
+      if (!m) continue;
+      if (m.myOwed > 0) {
+        v.myDues.push({
+          key: 'owe' + l.code, league: l.name, amount: gbp(m.myOwed), claimed: m.myClaimed,
+          text: m.myClaimed ? `Waiting for ${l.adminName || 'your admin'} to confirm`
+            : !m.ready ? `${l.adminName || 'Your admin'} hasn't added payment details yet`
+              : m.entryLocked ? `Pay ${l.adminName || 'your admin'} to unlock your picks` : `Pay ${l.adminName || 'your admin'} by bank transfer`,
+          open: () => this.goPay(l.code),
+        });
+      }
+      const po = m.myPayout;
+      if (po && !po.received_at && !po.queried_at && !l.admin) {
+        v.myDues.push({ key: 'win' + l.code, payout: true, league: l.name, adminName: l.adminName || 'Your admin', amount: gbp(po.amount),
+          onGot: () => this.answerPayout(l, true), onNot: () => this.answerPayout(l, false) });
+      }
+    }
+    v.leagueCards = v.leagueCards.map((c, i) => {
+      const l = s.leagues[i];
+      const m = l.money;
+      if (!m || !l.fee) return c;
+      const out = { ...c, pot: gbp(m.pot) };
+      if (l.status === 'open' && m.myOwed > 0 && !l.myCase) {
+        out.status = m.myClaimed ? 'Paid · waiting for confirmation' : `${m.entryLocked ? 'Entry unpaid' : 'You owe'} · ${gbp(m.myOwed)}`;
+        out.statusColor = m.myClaimed ? '#c9c9c6' : '#ff5b1f';
+      }
+      return out;
+    });
+    if (M) {
+      v.payFee = gbp(M.myOwed || (L.fee || 0) * 100);
+      if (M.myClaimed) {
+        v.lockTitle = 'Waiting for your entry to be confirmed';
+        v.lockText = `You said you've paid. Picks unlock once ${L.adminName || 'your admin'} confirms it's arrived.`;
+        v.lockCta = 'View payment';
+        v.unpaidTitle = 'Payment sent';
+        v.unpaidSub = `Waiting for ${L.adminName || 'your admin'} to confirm`;
+        v.unpaidCta = 'View';
+      } else {
+        v.lockText = `${L.name} has a ${gbp((L.fee || 0) * 100)} entry. Pay ${L.adminName || 'your admin'} by bank transfer; picks unlock once they confirm it.`;
+      }
+      // League admin's Payments card.
+      const claims = M.players.filter((p) => p.claimed).length;
+      v.moneyTitle = claims ? `${claims} payment${claims === 1 ? '' : 's'} to confirm` : `Pot ${gbp(M.pot)} · ${M.paidCount}/${M.players.length} paid`;
+      v.moneySub = !M.ready ? 'Add your bank details so players can pay you'
+        : L.status === 'finished' ? 'League finished: pay the winner'
+          : M.outstanding ? `${gbp(M.outstanding)} still owed. Add fines and tick players off.` : 'Everyone is paid up. Add fines here.';
+      v.moneyCta = !M.ready ? 'Add bank details' : L.status === 'finished' ? 'Pay the winner' : claims ? 'Confirm payments' : 'Open payments';
+      v.moneyHot = !M.ready || claims > 0 || L.status === 'finished';
+      v.goMoney = () => this.go('money');
+    }
 
     // No darts cup for real leagues.
     v.hasDarts = false;
