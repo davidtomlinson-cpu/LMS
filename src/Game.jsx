@@ -268,7 +268,7 @@ export default class Game extends React.Component {
       aliveRows,outRows,hasOut:outRows.length>0,outCount:String(outRows.length),rules,
       codeChars:(L.code||'').split(''),copyCode:()=>this.copy(L.code),shareCode:()=>this.flash(`Invite ready: "Join ${L.name} on LMS with code ${L.code}"`),
       toast:!!s.toast,toastText:s.toast,
-      tabs:[tab('home','Home'),tab('pick','Pick'),tab('fixtures','Fixtures'),tab('table','Table')]
+      tabs:[tab('home','Home'),tab('fixtures','Fixtures'),tab('pick','Pick'),tab('table','Table')]
     };
   }
 }
