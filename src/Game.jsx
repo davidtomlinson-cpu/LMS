@@ -2,6 +2,7 @@
 // Demo data and game rules live here until there's a real backend.
 import React from 'react';
 import View from './View.jsx';
+import { formBadge } from './live/form.js';
 
 const FIX=[['Arsenal','Brentford','Sat 12:30','1.45','6.80'],['Aston Villa','Brighton','Sat 15:00','2.10','3.40'],['Bournemouth','Chelsea','Sat 15:00','3.60','2.00'],['Crystal Palace','Fulham','Sat 15:00','2.30','3.10'],['Everton',"Nott'm Forest",'Sat 15:00','2.60','2.80'],['Liverpool','West Ham','Sat 17:30','1.40','7.50'],['Man City','Sunderland','Sun 14:00','1.25','11.0'],['Newcastle','Wolves','Sun 14:00','1.70','4.80'],['Man Utd','Leeds','Sun 16:30','1.95','3.90'],['Spurs','Burnley','Mon 20:00','1.60','5.50']];
 const FORM={'Arsenal':['W','W','D','W','W',1],'Brentford':['L','D','L','W','L',15],'Aston Villa':['W','L','W','W','D',5],'Brighton':['D','W','L','D','W',9],'Bournemouth':['L','W','D','L','W',11],'Chelsea':['W','D','W','D','W',3],'Crystal Palace':['D','D','W','L','D',10],'Fulham':['L','W','L','D','L',14],'Everton':['W','L','L','D','W',13],"Nott'm Forest":['D','W','D','L','L',12],'Liverpool':['W','W','L','W','W',2],'West Ham':['L','L','D','L','W',17],'Man City':['W','W','W','D','W',4],'Sunderland':['L','D','L','L','D',18],'Newcastle':['L','W','W','D','L',7],'Wolves':['W','L','L','W','D',16],'Man Utd':['D','W','W','L','W',6],'Leeds':['L','L','W','D','L',19],'Spurs':['W','D','L','W','D',8],'Burnley':['L','L','D','L','L',20]};
@@ -197,7 +198,7 @@ export default class Game extends React.Component {
     const hasLive=s.leagues.some(l=>l.started);
     const DAYS={Sat:'Saturday',Sun:'Sunday',Mon:'Monday'};
     const fixtureDays=Object.keys(DAYS).map(k=>({day:DAYS[k],items:FIX.filter(f=>f[2].startsWith(k)).map(([h,a,time])=>({time:time.slice(4),venue:`${h} home`,
-      teams:[h,a].map(n=>({name:n,pos:ord(FORM[n][5]),used:hasLive&&USED.includes(n),form:FORM[n].slice(0,5).map(r=>({r,bg:r==='W'?'#ff5b1f':r==='D'?'#3a3a3a':'transparent',border:r==='L'?'#3a3a3a':'transparent',fg:r==='W'?'#fff':r==='D'?'#e6e6e3':'#8d8d8a'}))}))}))}));
+      teams:[h,a].map(n=>({name:n,pos:ord(FORM[n][5]),used:hasLive&&USED.includes(n),form:FORM[n].slice(0,5).map(formBadge)}))}))}));
     const cg=s.chatGw,rawMsgs=L.code?this.chatOf(L.code,cg):[];
     const messages=rawMsgs.map((m,i)=>{const mine=m.who==='__me',prev=rawMsgs[i-1],cont=prev&&!prev.sys&&!prev.wheel&&prev.who===m.who;
       return {sys:!!m.sys,wheel:!!m.wheel,user:!m.sys&&!m.wheel,kicker:m.kicker,title:m.title,text:m.text,who:m.who,showName:!m.sys&&!m.wheel&&!mine&&!cont,align:m.sys||m.wheel?'center':mine?'flex-end':'flex-start',gap:cont?'0px':'8px',
@@ -269,7 +270,7 @@ export default class Game extends React.Component {
       aliveRows,outRows,hasOut:outRows.length>0,outCount:String(outRows.length),rules,
       codeChars:(L.code||'').split(''),copyCode:()=>this.copy(L.code),shareCode:()=>this.flash(`Invite ready: "Join ${L.name} on LMS with code ${L.code}"`),
       toast:!!s.toast,toastText:s.toast,
-      tabs:[tab('home','Home'),tab('pick','Pick'),tab('fixtures','Fixtures'),tab('table','Table')]
+      tabs:[tab('home','Home'),tab('fixtures','Fixtures'),tab('pick','Pick'),tab('table','Table')]
     };
   }
 }
